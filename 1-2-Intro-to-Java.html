@@ -1,0 +1,2160 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chương 1: Giới thiệu về Java (503005) — Interactive Visualizer</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & THEME VARIABLES (Dark / Light Mode)
+       ========================================================================== */
+    :root {
+      --bg-app: #0b1120;
+      --bg-sidebar: #0f172a;
+      --bg-card: #1e293b;
+      --bg-card-hover: #26354d;
+      --bg-elevated: #0f172a;
+      --bg-code: #090e1a;
+      --border: #334155;
+      --border-light: rgba(148, 163, 184, 0.15);
+
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --java-orange: #f97316;
+      --java-orange-soft: rgba(249, 115, 22, 0.14);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --yellow: #eab308;
+      --yellow-soft: rgba(234, 179, 8, 0.14);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-sidebar: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-hover: #f8fafc;
+      --bg-elevated: #f8fafc;
+      --bg-code: #0f172a;
+      --border: #cbd5e1;
+      --border-light: rgba(15, 23, 42, 0.08);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --shadow: 0 10px 25px -10px rgba(15, 23, 42, 0.12);
+    }
+
+    /* ==========================================================================
+       RESET & BASE LAYOUT
+       ========================================================================== */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ==========================================================================
+       SIDEBAR (Desktop) & MOBILE NAV
+       ========================================================================== */
+    .sidebar {
+      width: 270px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+      padding: 20px 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-light);
+      margin-bottom: 18px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--java-orange), var(--purple));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
+    }
+
+    .brand-text h1 {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .brand-text span {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .nav-btn.active {
+      background: var(--java-orange-soft);
+      color: var(--java-orange);
+      border-color: rgba(249, 115, 22, 0.35);
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+    .nav-btn.active .nav-badge {
+      background: var(--java-orange);
+      color: #fff;
+    }
+
+    .sidebar-footer {
+      padding-top: 16px;
+      border-top: 1px solid var(--border-light);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-mini {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+    .progress-mini-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text-secondary);
+    }
+    .progress-bar-track {
+      height: 7px;
+      background: var(--bg-app);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--java-orange), var(--cyan));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+      width: 0%;
+    }
+
+    .theme-toggle-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .theme-toggle-btn:hover {
+      border-color: var(--cyan);
+    }
+
+    /* Mobile Header & Bottom Nav */
+    .mobile-header {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 58px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 50;
+    }
+
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--bg-sidebar);
+      border-top: 1px solid var(--border);
+      z-index: 50;
+      padding: 6px 4px;
+      justify-content: space-around;
+    }
+
+    .mobile-nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      flex: 1;
+    }
+    .mobile-nav-btn.active {
+      color: var(--java-orange);
+      background: var(--java-orange-soft);
+    }
+
+    /* ==========================================================================
+       MAIN CONTENT AREA
+       ========================================================================== */
+    .main-content {
+      flex: 1;
+      margin-left: 270px;
+      padding: 28px 32px 48px;
+      max-width: 1200px;
+      width: 100%;
+    }
+
+    .module-section {
+      display: none;
+      animation: fadeIn 0.25s ease;
+    }
+    .module-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-header {
+      margin-bottom: 24px;
+    }
+    .page-header h2 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .page-header p {
+      color: var(--text-secondary);
+      font-size: 14.5px;
+    }
+
+    /* ==========================================================================
+       COMMON UI COMPONENTS
+       ========================================================================== */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .btn:hover {
+      border-color: var(--cyan);
+      transform: translateY(-1px);
+    }
+    .btn-primary {
+      background: var(--java-orange);
+      border-color: var(--java-orange);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #ea580c;
+      border-color: #ea580c;
+    }
+    .btn-cyan {
+      background: var(--cyan-soft);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--cyan);
+    }
+    .btn-purple {
+      background: var(--purple-soft);
+      border-color: rgba(168, 85, 247, 0.4);
+      color: var(--purple);
+    }
+    .btn-green {
+      background: var(--green-soft);
+      border-color: rgba(34, 197, 94, 0.4);
+      color: var(--green);
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12.5px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .tag-orange { background: var(--java-orange-soft); color: var(--java-orange); }
+    .tag-cyan { background: var(--cyan-soft); color: var(--cyan); }
+    .tag-purple { background: var(--purple-soft); color: var(--purple); }
+    .tag-green { background: var(--green-soft); color: var(--green); }
+    .tag-red { background: var(--red-soft); color: var(--red); }
+
+    code, pre {
+      font-family: var(--font-mono);
+    }
+    .inline-code {
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--cyan);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.9em;
+    }
+    [data-theme="light"] .inline-code {
+      background: rgba(14, 116, 144, 0.1);
+      color: #0369a1;
+    }
+    .code-block {
+      background: var(--bg-code);
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid #1e293b;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    /* ==========================================================================
+       MODULE 1: OVERVIEW & MINDMAP
+       ========================================================================== */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+    .stat-label { font-size: 12px; color: var(--text-secondary); font-weight: 600; }
+    .stat-value { font-size: 24px; font-weight: 800; margin-top: 4px; }
+
+    .roadmap-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topic-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      transition: border-color 0.2s;
+    }
+    .topic-card.completed {
+      border-color: rgba(34, 197, 94, 0.45);
+    }
+
+    .topic-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px;
+      cursor: pointer;
+      gap: 12px;
+    }
+    .topic-header:hover {
+      background: var(--bg-card-hover);
+    }
+    .topic-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .topic-num {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--java-orange-soft);
+      color: var(--java-orange);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 13px;
+      flex-shrink: 0;
+    }
+    .topic-card.completed .topic-num {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .topic-title {
+      font-weight: 700;
+      font-size: 15.5px;
+    }
+    .topic-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .topic-body {
+      display: none;
+      padding: 0 18px 18px 18px;
+      border-top: 1px solid var(--border-light);
+    }
+    .topic-card.open .topic-body {
+      display: block;
+    }
+    .topic-body ul {
+      padding-left: 20px;
+      margin: 12px 0;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+    .topic-body li { margin-bottom: 6px; }
+    .topic-body strong { color: var(--text-primary); }
+
+    /* ==========================================================================
+       MODULE 2: INTERACTIVE LABS
+       ========================================================================== */
+    .lab-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .lab-tab-btn {
+      padding: 9px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .lab-tab-btn:hover { color: var(--text-primary); border-color: var(--cyan); }
+    .lab-tab-btn.active {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+
+    .lab-panel { display: none; }
+    .lab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+
+    /* Lab 1: Run Cycle */
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .pipeline-col {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+    .step-node {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      margin-bottom: 10px;
+      transition: all 0.3s ease;
+      opacity: 0.45;
+    }
+    .step-node.active-step {
+      opacity: 1;
+      border-color: var(--java-orange);
+      box-shadow: 0 0 0 2px var(--java-orange-soft);
+      transform: scale(1.01);
+    }
+    .step-node.done-step {
+      opacity: 1;
+      border-color: var(--green);
+    }
+    .arrow-down {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 14px;
+      margin: -4px 0 6px;
+    }
+    .os-badges {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    /* Lab 2: Data Types Bar Chart */
+    .dtype-bar-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 140px;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+    .dtype-track {
+      height: 24px;
+      background: var(--bg-elevated);
+      border-radius: 6px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .dtype-fill {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      padding-left: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .expr-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin: 14px 0;
+    }
+    .expr-btn {
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .expr-btn:hover, .expr-btn.active {
+      border-color: var(--java-orange);
+      background: var(--java-orange-soft);
+    }
+
+    /* Lab 3: Identifier Checker */
+    .checker-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 16px;
+      outline: none;
+    }
+    .checker-input:focus {
+      border-color: var(--cyan);
+    }
+
+    /* Lab 4 & 5 Grid */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    .stack-frame {
+      background: var(--bg-elevated);
+      border: 2px dashed var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      transition: all 0.3s;
+    }
+    .stack-frame.highlight {
+      border-color: var(--cyan);
+      background: var(--cyan-soft);
+    }
+    .mem-box {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-card);
+      border: 2px solid var(--java-orange);
+      margin-top: 8px;
+      font-family: var(--font-mono);
+    }
+
+    /* ==========================================================================
+       MODULE 3: 3D FLASHCARDS
+       ========================================================================== */
+    .fc-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .fc-select {
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+
+    .fc-stage {
+      perspective: 1200px;
+      max-width: 680px;
+      margin: 0 auto 20px;
+      height: 310px;
+      cursor: pointer;
+    }
+    .fc-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .fc-stage.flipped .fc-inner {
+      transform: rotateY(180deg);
+    }
+    .fc-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: var(--shadow);
+    }
+    .fc-back {
+      transform: rotateY(180deg);
+      border-color: var(--cyan);
+      background: linear-gradient(145deg, var(--bg-card), var(--bg-elevated));
+    }
+    .fc-question {
+      font-size: 20px;
+      font-weight: 700;
+      text-align: center;
+      margin: auto 0;
+      line-height: 1.45;
+    }
+    .fc-answer {
+      font-size: 16px;
+      text-align: center;
+      margin: auto 0;
+      line-height: 1.6;
+      color: var(--text-primary);
+    }
+    .fc-hint {
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .fc-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* ==========================================================================
+       MODULE 4: 30-QUESTION QUIZ
+       ========================================================================== */
+    .quiz-layout {
+      display: grid;
+      grid-template-columns: 1fr 270px;
+      gap: 20px;
+      align-items: start;
+    }
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 18px 0;
+    }
+    .quiz-opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      text-align: left;
+      font-size: 14.5px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .quiz-opt:hover:not(:disabled) {
+      border-color: var(--cyan);
+      background: var(--bg-card-hover);
+    }
+    .quiz-opt.correct {
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+    .quiz-opt.wrong {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+    .opt-letter {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 12.5px;
+      flex-shrink: 0;
+    }
+    .quiz-opt.correct .opt-letter { background: var(--green); color: #fff; border-color: var(--green); }
+    .quiz-opt.wrong .opt-letter { background: var(--red); color: #fff; border-color: var(--red); }
+
+    .quiz-explain {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--cyan-soft);
+      border-left: 4px solid var(--cyan);
+      font-size: 13.5px;
+      margin-top: 12px;
+      display: none;
+    }
+    .quiz-explain.show { display: block; }
+
+    .q-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .q-dot {
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .q-dot.current { border-color: var(--java-orange); color: var(--java-orange); box-shadow: 0 0 0 2px var(--java-orange-soft); }
+    .q-dot.is-correct { background: var(--green-soft); border-color: var(--green); color: var(--green); }
+    .q-dot.is-wrong { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+
+    /* ==========================================================================
+       MODULE 5: EXAM TRAPS & VẤN ĐÁP
+       ========================================================================== */
+    .trap-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+      margin-bottom: 26px;
+    }
+    .trap-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--java-orange);
+      border-radius: var(--radius-md);
+      padding: 16px;
+    }
+    .trap-card h4 {
+      font-size: 15px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .trap-card p {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .qa-card {
+      background: var(--bg-card);
+      border: 1px solid var(--purple);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      margin-bottom: 14px;
+    }
+    .qa-answer {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .qa-answer.show { display: block; }
+
+    /* ==========================================================================
+       RESPONSIVE BREAKPOINTS
+       ========================================================================== */
+    @media (max-width: 960px) {
+      .sidebar { display: none; }
+      .mobile-header { display: flex; }
+      .mobile-bottom-nav { display: flex; }
+      .main-content {
+        margin-left: 0;
+        padding: 74px 16px 86px;
+      }
+      .pipeline-grid, .two-col, .quiz-layout {
+        grid-template-columns: 1fr;
+      }
+      .dtype-bar-row {
+        grid-template-columns: 75px 1fr;
+      }
+      .dtype-range { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Mobile Top Header -->
+  <header class="mobile-header">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <div class="brand-icon" style="width:32px; height:32px; font-size:14px;">J</div>
+      <div>
+        <div style="font-weight:700; font-size:14px;">Chương 1: Intro to Java</div>
+        <div style="font-size:11px; color:var(--text-secondary);">503005 • Offline Visualizer</div>
+      </div>
+    </div>
+    <button class="btn btn-sm" id="mobileThemeBtn" onclick="toggleTheme()">🌙 Dark</button>
+  </header>
+
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">☕</div>
+        <div class="brand-text">
+          <h1>Java Chương 1</h1>
+          <span>503005 • Intro to Java</span>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview')">
+          <span>🗺️</span> Tổng quan & Lộ trình
+          <span class="nav-badge" id="navOverviewBadge">0/8</span>
+        </button>
+        <button class="nav-btn" data-tab="labs" onclick="switchTab('labs')">
+          <span>🧪</span> Phòng Lab Trực Quan
+          <span class="nav-badge">6</span>
+        </button>
+        <button class="nav-btn" data-tab="flashcards" onclick="switchTab('flashcards')">
+          <span>🗂️</span> Flashcards 3D
+          <span class="nav-badge" id="navFcBadge">0/22</span>
+        </button>
+        <button class="nav-btn" data-tab="quiz" onclick="switchTab('quiz')">
+          <span>📝</span> Trắc nghiệm 30 câu
+          <span class="nav-badge" id="navQuizBadge">0/30</span>
+        </button>
+        <button class="nav-btn" data-tab="traps" onclick="switchTab('traps')">
+          <span>⚠️</span> Bẫy đề thi & Vấn đáp
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="progress-mini">
+          <div class="progress-mini-header">
+            <span>Tiến độ ôn tập</span>
+            <span id="sidebarProgressPct">0%</span>
+          </div>
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="sidebarProgressFill"></div>
+          </div>
+        </div>
+        <button class="theme-toggle-btn" id="desktopThemeBtn" onclick="toggleTheme()">
+          ☀️ Chuyển sang Light Mode
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- ====================================================================
+           MODULE 1: OVERVIEW & MINDMAP
+           ==================================================================== -->
+      <section id="tab-overview" class="module-section active">
+        <div class="page-header">
+          <h2>🗺️ Tổng quan & Lộ trình Chương 1</h2>
+          <p>Học phần 503005 — Giới thiệu về Java (Introduction to Java). Bấm vào từng mục để xem tóm tắt chuẩn học thuật và đánh dấu hoàn thành.</p>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-label">Mục lý thuyết đã ôn</div>
+            <div class="stat-value" style="color:var(--java-orange)" id="statTopics">0 / 8</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Flashcards đã thuộc</div>
+            <div class="stat-value" style="color:var(--cyan)" id="statFc">0 / 22</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Trắc nghiệm đúng</div>
+            <div class="stat-value" style="color:var(--green)" id="statQuiz">0 / 30</div>
+          </div>
+        </div>
+
+        <div class="roadmap-grid" id="roadmapContainer"></div>
+      </section>
+
+      <!-- ====================================================================
+           MODULE 2: INTERACTIVE LABS
+           ==================================================================== -->
+      <section id="tab-labs" class="module-section">
+        <div class="page-header">
+          <h2>🧪 Phòng Lab Trực Quan (Interactive Visualizers)</h2>
+          <p>Tương tác trực tiếp để hiểu sâu bản chất JVM, ép kiểu, quy tắc định danh, vòng lặp, Pass-by-value và tràn số nguyên.</p>
+        </div>
+
+        <div class="lab-tabs">
+          <button class="lab-tab-btn active" onclick="switchLab(1)">Lab 1: Run Cycle & 3 Lỗi</button>
+          <button class="lab-tab-btn" onclick="switchLab(2)">Lab 2: Kiểu dữ liệu & Ép kiểu</button>
+          <button class="lab-tab-btn" onclick="switchLab(3)">Lab 3: Kiểm tra Định danh</button>
+          <button class="lab-tab-btn" onclick="switchLab(4)">Lab 4: Điều khiển & Boolean</button>
+          <button class="lab-tab-btn" onclick="switchLab(5)">Lab 5: Pass-by-Value & Overflow</button>
+          <button class="lab-tab-btn" onclick="switchLab(6)">Lab 6: Chuỗi +, printf & Math</button>
+        </div>
+
+        <!-- LAB 1: RUN CYCLE & 3 ERRORS -->
+        <div id="lab-1" class="lab-panel active card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div>
+              <h3 style="font-size:18px;">Chu trình Biên dịch & Thực thi (C vs Java / JVM)</h3>
+              <p style="font-size:13px; color:var(--text-secondary);">Triết lý "Compile Once, Run Anywhere" nhờ Java Bytecode & JVM</p>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="btn btn-primary btn-sm" onclick="runCycleStep()">▶ Bước tiếp theo</button>
+              <button class="btn btn-sm" onclick="resetRunCycle()">↺ Làm lại</button>
+            </div>
+          </div>
+
+          <div class="pipeline-grid">
+            <div class="pipeline-col">
+              <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <strong>Ngôn ngữ C (Phụ thuộc OS/CPU)</strong>
+                <span class="tag tag-red">Platform Dependent</span>
+              </div>
+              <div class="step-node" id="c-step-1">
+                <strong>1. Mã nguồn:</strong> <code class="inline-code">welcome.c</code>
+              </div>
+              <div class="arrow-down">↓ <code class="inline-code">gcc welcome.c</code></div>
+              <div class="step-node" id="c-step-2">
+                <strong>2. Mã máy thuần túy:</strong> <code class="inline-code">a.out</code>
+                <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">Gắn chặt với hệ điều hành & CPU lúc biên dịch.</div>
+              </div>
+              <div class="arrow-down">↓ <code class="inline-code">./a.out</code></div>
+              <div class="step-node" id="c-step-3">
+                <strong>3. Thực thi:</strong> Chỉ chạy trên Linux!
+                <div class="os-badges">
+                  <span class="tag tag-green">✓ Linux</span>
+                  <span class="tag tag-red">✗ Windows</span>
+                  <span class="tag tag-red">✗ macOS</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="pipeline-col">
+              <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                <strong>Ngôn ngữ Java (Nhờ lớp JVM)</strong>
+                <span class="tag tag-green">Compile Once, Run Anywhere</span>
+              </div>
+              <div class="step-node" id="j-step-1">
+                <strong>1. Mã nguồn:</strong> <code class="inline-code">HelloWorld.java</code>
+                <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">Tên file PHẢI trùng tên <code class="inline-code">public class</code>.</div>
+              </div>
+              <div class="arrow-down">↓ <code class="inline-code">javac HelloWorld.java</code></div>
+              <div class="step-node" id="j-step-2">
+                <strong>2. Java Bytecode:</strong> <code class="inline-code">HelloWorld.class</code>
+                <div style="font-size:12px; color:var(--text-secondary); margin-top:4px;">Mã trung gian độc lập phần cứng.</div>
+              </div>
+              <div class="arrow-down">↓ <code class="inline-code">java HelloWorld</code> (Bỏ đuôi .class!)</div>
+              <div class="step-node" id="j-step-3">
+                <strong>3. Thực thi trên JVM:</strong> Chạy mọi nơi!
+                <div class="os-badges">
+                  <span class="tag tag-cyan">JVM Windows</span>
+                  <span class="tag tag-cyan">JVM macOS</span>
+                  <span class="tag tag-cyan">JVM Linux</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-tab: 3 Types of Errors -->
+          <div style="margin-top:22px; padding-top:18px; border-top:1px solid var(--border-light);">
+            <h4 style="margin-bottom:10px;">Phân biệt 3 loại lỗi trong lập trình</h4>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+              <button class="btn btn-sm btn-primary" onclick="showErrorDemo('compile')">1. Compilation Error</button>
+              <button class="btn btn-sm" onclick="showErrorDemo('runtime')">2. Runtime Error</button>
+              <button class="btn btn-sm" onclick="showErrorDemo('logic')">3. Logic Error</button>
+            </div>
+            <div id="errorDemoBox" class="code-block"></div>
+          </div>
+        </div>
+
+        <!-- LAB 2: DATA TYPES & TYPE CASTING -->
+        <div id="lab-2" class="lab-panel card">
+          <h3 style="font-size:18px; margin-bottom:6px;">Kích thước bộ nhớ & Thứ tự nâng kiểu tự động</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:16px;">
+            Mặc định ưu tiên dùng <code class="inline-code">int</code> (số nguyên) và <code class="inline-code">double</code> (số thực).
+            Thứ tự nâng kiểu: <span class="tag tag-orange">double</span> ← <span class="tag tag-purple">float</span> ← <span class="tag tag-cyan">long</span> ← <span class="tag tag-green">int</span> (nhỏ hơn int tự nâng lên int).
+          </p>
+
+          <div id="dtypeBars"></div>
+
+          <div style="margin-top:22px; padding-top:18px; border-top:1px solid var(--border-light);">
+            <h4 style="margin-bottom:6px;">Bộ thử nghiệm Biểu thức & Ép kiểu (Bấm để xem luồng xử lý)</h4>
+            <div class="expr-grid" id="exprButtons"></div>
+            <div id="exprResultBox" class="code-block" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <!-- LAB 3: IDENTIFIER CHECKER -->
+        <div id="lab-3" class="lab-panel card">
+          <h3 style="font-size:18px; margin-bottom:6px;">Kiểm tra Định danh (Identifier & Naming Convention Checker)</h3>
+          <p style="font-size:13px; color:var(--text-secondary); margin-bottom:14px;">
+            Quy tắc Java: Chỉ chứa <code class="inline-code">a-z</code>, <code class="inline-code">A-Z</code>, <code class="inline-code">0-9</code>, <code class="inline-code">_</code>, <code class="inline-code">$</code>. Không bắt đầu bằng số và không trùng từ khóa.
+          </p>
+
+          <input type="text" id="identInput" class="checker-input" placeholder="Nhập tên định danh cần kiểm tra (VD: $max_Value2)..." oninput="checkIdentifier(this.value)" />
+
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin:12px 0;">
+            <button class="btn btn-sm" onclick="setIdent('$max_Value2')">$max_Value2</button>
+            <button class="btn btn-sm" onclick="setIdent('2ndValue')">2ndValue</button>
+            <button class="btn btn-sm" onclick="setIdent('total-sum')">total-sum</button>
+            <button class="btn btn-sm" onclick="setIdent('class')">class</button>
+            <button class="btn btn-sm" onclick="setIdent('PASSING_MARK')">PASSING_MARK</button>
+            <button class="btn btn-sm" onclick="setIdent('countDays')">countDays</button>
+            <button class="btn btn-sm" onclick="setIdent('HelloWorld')">HelloWorld</button>
+          </div>
+
+          <div id="identResult" style="margin-top:14px; padding:14px; border-radius:var(--radius-md); background:var(--bg-elevated); border:1px solid var(--border);">
+            Nhập một tên bất kỳ ở trên để kiểm tra tính hợp lệ và chuẩn Naming Convention.
+          </div>
+        </div>
+
+        <!-- LAB 4: CONTROL FLOW & BOOLEAN -->
+        <div id="lab-4" class="lab-panel card">
+          <div class="two-col">
+            <!-- Switch-case fall-through -->
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:6px;">1. Mô phỏng <code class="inline-code">switch-case</code> (Fall-through)</h4>
+              <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">Bật/tắt từ khóa <code class="inline-code">break;</code> khi <code class="inline-code">n = 2</code>:</p>
+              <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:10px; font-size:13px;">
+                <label style="cursor:pointer;"><input type="checkbox" id="brk2" onchange="updateSwitchSim()"> Có <code>break</code> ở case 2</label>
+                <label style="cursor:pointer;"><input type="checkbox" id="brk3" checked onchange="updateSwitchSim()"> Có <code>break</code> ở case 3</label>
+              </div>
+              <pre class="code-block" id="switchCodeView" style="font-size:12px;"></pre>
+              <div id="switchOutput" style="margin-top:10px; font-weight:700; color:var(--java-orange);"></div>
+            </div>
+
+            <!-- while vs do-while -->
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:6px;">2. So sánh <code class="inline-code">while</code> vs <code class="inline-code">do-while</code></h4>
+              <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">Giá trị khởi tạo: <code class="inline-code">int x = 10;</code> — Điều kiện: <code class="inline-code">x &lt; 10</code></p>
+              <button class="btn btn-primary btn-sm" onclick="runLoopCompare()">▶ Chạy so sánh</button>
+              <div id="loopCompareOut" style="margin-top:12px; font-size:13.5px; display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+          </div>
+
+          <!-- Boolean & XOR + C vs Java trap -->
+          <div style="margin-top:18px; background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+            <h4 style="margin-bottom:8px;">3. Bảng chân trị tương tác (Boolean & XOR <code class="inline-code">^</code>) & Bẫy C sang Java</h4>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+              <button class="btn btn-sm btn-cyan" id="btnBoolA" onclick="toggleBool('a')">boolean a = true</button>
+              <button class="btn btn-sm btn-purple" id="btnBoolB" onclick="toggleBool('b')">boolean b = false</button>
+            </div>
+            <div id="boolResults" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; margin-bottom:12px;"></div>
+            <div style="font-size:13px; padding:10px 12px; border-radius:8px; background:var(--red-soft); border:1px solid rgba(239,68,68,0.35);">
+              <strong>⚠️ Bẫy C sang Java:</strong> <code class="inline-code">if (x % 3)</code> hợp lệ ở C nhưng gây <strong>Compilation Error</strong> ngay lập tức ở Java vì điều kiện bắt buộc trả về <code class="inline-code">boolean</code>. Phải viết: <code class="inline-code">if (x % 3 != 0)</code>.
+            </div>
+          </div>
+        </div>
+
+        <!-- LAB 5: PASS BY VALUE & OVERFLOW -->
+        <div id="lab-5" class="lab-panel card">
+          <div class="two-col">
+            <!-- Pass by value -->
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:6px;">1. Mô phỏng Pass-by-Value (Truyền tham trị)</h4>
+              <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">
+                <code class="inline-code">int a = 5; addTen(a);</code> → <code class="inline-code">a</code> có đổi không?
+              </p>
+              <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <button class="btn btn-primary btn-sm" onclick="stepPassByValue()">▶ Bước tiếp theo</button>
+                <button class="btn btn-sm" onclick="resetPassByValue()">↺ Reset</button>
+              </div>
+              <div class="stack-frame" id="frameMain" style="margin-bottom:10px;">
+                <strong>Stack Frame: main()</strong><br>
+                <div class="mem-box">
+                  <span style="font-size:11px; color:var(--text-secondary);">int a</span>
+                  <strong style="font-size:20px;" id="valA">5</strong>
+                </div>
+              </div>
+              <div class="stack-frame" id="frameAddTen">
+                <strong>Stack Frame: addTen(int x)</strong><br>
+                <div class="mem-box" style="border-color:var(--cyan);">
+                  <span style="font-size:11px; color:var(--text-secondary);">int x (bản sao)</span>
+                  <strong style="font-size:20px;" id="valX">—</strong>
+                </div>
+              </div>
+              <div id="pbvStatus" style="margin-top:10px; font-size:13px; color:var(--cyan);">Bấm "Bước tiếp theo" để chạy mô phỏng.</div>
+            </div>
+
+            <!-- Integer Overflow -->
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:6px;">2. Tràn số nguyên (Integer Overflow) với <code class="inline-code">factorial(n)</code></h4>
+              <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">
+                Kéo thanh trượt chọn <code class="inline-code">n</code> (1 → 40) để xem kiểu <code class="inline-code">int</code> 32-bit của Java bị tràn số âm và về 0!
+              </p>
+              <label style="font-weight:700; font-size:14px;">Giá trị n = <span id="factNVal" style="color:var(--java-orange);">5</span></label>
+              <input type="range" min="1" max="40" value="5" style="width:100%; margin:10px 0;" oninput="updateFactorial(this.value)" />
+              <div class="code-block" id="factOutput"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LAB 6: STRING +, PRINTF & MATH -->
+        <div id="lab-6" class="lab-panel card">
+          <div class="two-col">
+            <!-- String concat & printf -->
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:8px;">1. Bẫy nối chuỗi <code class="inline-code">+</code> & Định dạng <code class="inline-code">printf</code></h4>
+              <div class="code-block" style="margin-bottom:12px; font-size:12.5px;">
+System.out.println("Sum = " + 5 + 3);
+// → "Sum = 53" (Trái sang phải: Chuỗi + 5 = "Sum = 5", rồi + 3)
+
+System.out.println(5 + 3 + " = Sum");
+// → "8 = Sum" (5 + 3 = 8 trước, rồi mới nối chuỗi!)</div>
+              <div style="margin-top:12px;">
+                <label style="font-size:13px; font-weight:600;">Thử nghiệm <code class="inline-code">System.out.printf</code>:</label>
+                <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+                  <input type="number" step="0.001" id="pfNum" value="3.456" class="fc-select" style="width:110px;" oninput="updatePrintf()">
+                  <select id="pfDec" class="fc-select" onchange="updatePrintf()">
+                    <option value="1">%.1f</option>
+                    <option value="2" selected>%.2f</option>
+                    <option value="3">%.3f</option>
+                    <option value="4">%.4f</option>
+                  </select>
+                </div>
+                <div id="pfResult" style="margin-top:10px; font-family:var(--font-mono); color:var(--green); font-weight:700;"></div>
+              </div>
+            </div>
+
+            <!-- Math class -->
+            <div style="background:var(--bg-elevated); padding:16px; border-radius:var(--radius-md); border:1px solid var(--border);">
+              <h4 style="margin-bottom:8px;">2. Lớp <code class="inline-code">Math</code> (Gói <code class="inline-code">java.lang</code> — Static)</h4>
+              <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:10px;">Gọi trực tiếp qua tên lớp <code class="inline-code">Math.</code> (KHÔNG cần <code class="inline-code">new Math()</code>).</p>
+              <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+                <span style="font-size:13px;">Số x:</span>
+                <input type="number" step="0.1" id="mathVal" value="2.1" class="fc-select" style="width:100px;" oninput="updateMathLab()">
+              </div>
+              <div class="code-block" id="mathOutput" style="font-size:12.5px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MODULE 3: 3D FLASHCARDS
+           ==================================================================== -->
+      <section id="tab-flashcards" class="module-section">
+        <div class="page-header">
+          <h2>🗂️ Flashcards 3D Ôn Thi (22 Thẻ cốt lõi)</h2>
+          <p>Bấm vào thẻ hoặc nhấn phím <code class="inline-code">Space</code> để lật. Dùng <code class="inline-code">←</code> / <code class="inline-code">→</code> để chuyển thẻ.</p>
+        </div>
+
+        <div class="fc-controls">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <select id="fcFilter" class="fc-select" onchange="filterFlashcards()">
+              <option value="all">Tất cả chủ đề (22)</option>
+              <option value="Cơ bản & JVM">Cơ bản & JVM</option>
+              <option value="Biến & Kiểu dữ liệu">Biến & Kiểu dữ liệu</option>
+              <option value="Điều khiển & I/O">Điều khiển & I/O</option>
+              <option value="API, Math & Hàm">API, Math & Hàm</option>
+              <option value="review">Chỉ thẻ cần ôn lại</option>
+            </select>
+            <button class="btn btn-sm" onclick="shuffleFlashcards()">🔀 Xáo trộn</button>
+          </div>
+          <div style="font-size:13.5px; font-weight:700; color:var(--text-secondary);" id="fcCounter">Thẻ 1 / 22</div>
+        </div>
+
+        <div class="fc-stage" id="fcStage" onclick="flipCard()">
+          <div class="fc-inner">
+            <div class="fc-face fc-front">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tag tag-orange" id="fcCategory">Chủ đề</span>
+                <span class="tag" id="fcStatusTag">Chưa đánh dấu</span>
+              </div>
+              <div class="fc-question" id="fcQuestion">Câu hỏi...</div>
+              <div class="fc-hint">Bấm vào thẻ hoặc nhấn Space để xem đáp án</div>
+            </div>
+            <div class="fc-face fc-back">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tag tag-cyan">Đáp án & Bản chất</span>
+                <span style="font-size:12px; color:var(--text-muted);">503005</span>
+              </div>
+              <div class="fc-answer" id="fcAnswer">Đáp án...</div>
+              <div class="fc-hint">Đánh dấu "Đã thuộc" hoặc "Ôn lại" bên dưới</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fc-actions">
+          <button class="btn" onclick="prevCard()">← Thẻ trước</button>
+          <button class="btn btn-green" onclick="markCard(true)">✓ Đã thuộc</button>
+          <button class="btn btn-purple" onclick="markCard(false)">↻ Ôn lại</button>
+          <button class="btn" onclick="nextCard()">Thẻ tiếp →</button>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MODULE 4: 30-QUESTION QUIZ
+           ==================================================================== -->
+      <section id="tab-quiz" class="module-section">
+        <div class="page-header">
+          <h2>📝 Trắc nghiệm 30 câu chuẩn đề thi</h2>
+          <p>Phím tắt: <code class="inline-code">1</code> (A), <code class="inline-code">2</code> (B), <code class="inline-code">3</code> (C), <code class="inline-code">4</code> (D), <code class="inline-code">Enter</code> (Câu tiếp theo).</p>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px;">
+          <button class="btn btn-sm" onclick="shuffleQuizQuestions()">🔀 Đảo thứ tự câu hỏi</button>
+          <button class="btn btn-sm btn-purple" onclick="retryWrongQuestions()">🎯 Làm lại câu sai</button>
+          <button class="btn btn-sm" onclick="resetQuiz()">↺ Làm lại từ đầu</button>
+        </div>
+
+        <div class="quiz-layout">
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+              <span class="tag tag-orange" id="quizNumBadge">Câu 1 / 30</span>
+              <span style="font-size:13px; font-weight:700; color:var(--green);" id="quizScoreLive">Đúng: 0</span>
+            </div>
+            <div style="font-size:16px; font-weight:700; line-height:1.5;" id="quizQuestionText"></div>
+            <div class="quiz-options" id="quizOptions"></div>
+            <div class="quiz-explain" id="quizExplain"></div>
+            <div style="display:flex; justify-content:space-between; margin-top:16px;">
+              <button class="btn btn-sm" onclick="prevQuiz()">← Câu trước</button>
+              <button class="btn btn-primary btn-sm" onclick="nextQuiz()">Câu tiếp theo →</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div style="font-weight:700; font-size:14px; margin-bottom:4px;">Bảng chọn nhanh (1–30)</div>
+            <div style="font-size:12px; color:var(--text-secondary);">Xanh: Đúng • Đỏ: Sai</div>
+            <div class="q-grid" id="quizGrid"></div>
+            <div id="quizSummaryBox" style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border-light); font-size:13px;"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ====================================================================
+           MODULE 5: EXAM TRAPS & VẤN ĐÁP NHANH
+           ==================================================================== -->
+      <section id="tab-traps" class="module-section">
+        <div class="page-header">
+          <h2>⚠️ Bẫy đề thi kinh điển & Vấn đáp nhanh</h2>
+          <p>Tổng hợp các "bẫy" trắc nghiệm hay mất điểm nhất trong Chương 1 và 2 câu hỏi vấn đáp trực tiếp từ slide bài giảng.</p>
+        </div>
+
+        <h3 style="margin-bottom:12px; font-size:17px;">🔥 10 Bẫy đề thi hay ra nhất</h3>
+        <div class="trap-grid" id="trapsContainer"></div>
+
+        <h3 style="margin-bottom:12px; font-size:17px;">🎤 Vấn đáp nhanh cuối bài giảng (Bấm để xem đáp án)</h3>
+        <div class="qa-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong>Câu 1: Biến <code class="inline-code">d</code> nhận giá trị bao nhiêu? Tại sao sai logic & sửa thế nào?</strong>
+            <button class="btn btn-sm btn-purple" onclick="toggleQA('qa1')">Xem / Ẩn đáp án</button>
+          </div>
+          <pre class="code-block" style="margin-top:10px;">double d;
+int i = 31415;
+d = i / 10000;</pre>
+          <div class="qa-answer" id="qa1">
+            <p><strong>• Giá trị thực tế:</strong> <code class="inline-code">d = 3.0</code> (không phải 3.1415).</p>
+            <p><strong>• Nguyên nhân (Logic Error):</strong> Cả <code class="inline-code">i</code> và <code class="inline-code">10000</code> đều là kiểu <code class="inline-code">int</code>, nên phép chia <code class="inline-code">i / 10000</code> là phép chia nguyên, cắt bỏ phần thập phân cho kết quả <code class="inline-code">3</code>. Sau đó mới gán sang <code class="inline-code">double</code> (Widening) thành <code class="inline-code">3.0</code>.</p>
+            <p><strong>• Cách sửa đúng:</strong> Ép ít nhất một toán hạng sang <code class="inline-code">double</code> trước khi chia: <code class="inline-code">d = (double) i / 10000;</code> hoặc <code class="inline-code">d = i / 10000.0;</code>. <em>(Lưu ý: viết <code class="inline-code">(double)(i / 10000)</code> vẫn SAI vì nó chia nguyên trong ngoặc trước!)</em></p>
+          </div>
+        </div>
+
+        <div class="qa-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <strong>Câu 2: Trong hàm <code class="inline-code">public static int factorial(int n)</code>, nếu truyền <code class="inline-code">n = 40</code> thì chuyện gì xảy ra?</strong>
+            <button class="btn btn-sm btn-purple" onclick="toggleQA('qa2')">Xem / Ẩn đáp án</button>
+          </div>
+          <div class="qa-answer" id="qa2">
+            <p><strong>• Kết quả:</strong> Chương trình <strong>vẫn chạy bình thường, không báo Compilation Error hay Runtime Error</strong>, nhưng trả về kết quả sai (số âm hoặc <strong>0</strong> khi n = 40).</p>
+            <p><strong>• Nguyên nhân:</strong> Hiện tượng <strong>tràn số nguyên (Integer Overflow)</strong>. Kiểu <code class="inline-code">int</code> 32-bit có dấu chỉ chứa tối đa khoảng <code class="inline-code">2.14 × 10⁹</code> (tối đa tới <code class="inline-code">12!</code>). Từ <code class="inline-code">13!</code> trở đi giá trị vượt ngưỡng và quay vòng bit; đến <code class="inline-code">40!</code> có hơn 32 thừa số 2 nên tất cả 32 bit đều bằng 0.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav">
+    <button class="mobile-nav-btn active" data-tab="overview" onclick="switchTab('overview')">
+      <span>🗺️</span><span>Tổng quan</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="labs" onclick="switchTab('labs')">
+      <span>🧪</span><span>Lab</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="flashcards" onclick="switchTab('flashcards')">
+      <span>🗂️</span><span>Thẻ 3D</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="quiz" onclick="switchTab('quiz')">
+      <span>📝</span><span>Quiz 30</span>
+    </button>
+    <button class="mobile-nav-btn" data-tab="traps" onclick="switchTab('traps')">
+      <span>⚠️</span><span>Bẫy thi</span>
+    </button>
+  </nav>
+
+  <script>
+    /* ==========================================================================
+       1. DATA DEFINITIONS (Overview, Flashcards, 30 Quiz Questions, Exam Traps)
+       ========================================================================== */
+    const OVERVIEW_TOPICS = [
+      {
+        id: 't1', num: '1', title: 'Lịch sử & Nền tảng (Brief History & Background)',
+        sub: 'James Gosling • 1995 • Sun Microsystems',
+        points: [
+          '<strong>Nguồn gốc:</strong> Phát triển bởi <strong>James Gosling</strong> tại <strong>Sun Microsystems</strong> năm <strong>1995</strong>.',
+          '<strong>Đặc điểm:</strong> Xây dựng trên nền tảng C/C++, cú pháp "sạch sẽ" (cleaner) hơn và hạn chế tương tác trực tiếp mức thấp (low-level) với phần cứng (không dùng con trỏ trực tiếp).'
+        ]
+      },
+      {
+        id: 't2', num: '2', title: 'Chu trình biên dịch & Thực thi (Run Cycle)',
+        sub: 'Compile Once, Run Anywhere • Bytecode & JVM',
+        points: [
+          '<strong>3 loại lỗi:</strong> Compilation Error (cú pháp/kiểu dữ liệu), Runtime Error (chia 0, vượt mảng), Logic Error (chạy được nhưng ra kết quả sai).',
+          '<strong>Triết lý Java:</strong> Biên dịch mã nguồn <code class="inline-code">.java</code> qua <code class="inline-code">javac</code> thành mã trung gian <strong>Java Bytecode</strong> (<code class="inline-code">.class</code>), chạy trên lớp giả lập <strong>JVM</strong>.',
+          '<strong>Lệnh chuẩn:</strong> <code class="inline-code">javac HelloWorld.java</code> → <code class="inline-code">java HelloWorld</code> (lưu ý: bỏ đuôi <code class="inline-code">.class</code>).'
+        ]
+      },
+      {
+        id: 't3', num: '3', title: 'Cấu trúc chương trình Java cơ bản',
+        sub: 'public class • Package • java.lang • main()',
+        points: [
+          '<strong>Tên file & public class:</strong> Bắt buộc trùng khớp hoàn toàn (kể cả chữ hoa/thường) với tên file <code class="inline-code">.java</code>.',
+          '<strong>Package & import:</strong> Thư viện tổ chức phân cấp (VD: <code class="inline-code">java.lang.System</code>). Dấu <code class="inline-code">*</code> import toàn bộ lớp trong gói. Gói <code class="inline-code">java.lang</code> (System, String, Math) được <strong>import mặc định</strong>.',
+          '<strong>Hàm main():</strong> Mọi hàm phải nằm trong class. Mỗi class khi biên dịch sinh ra 1 file <code class="inline-code">.class</code> riêng biệt.'
+        ]
+      },
+      {
+        id: 't4', num: '4.1', title: 'Định danh, Biến, Hằng & Kiểu dữ liệu',
+        sub: 'Identifier • Naming Convention • Widening & Narrowing',
+        points: [
+          '<strong>Định danh (Identifier):</strong> Chỉ gồm <code class="inline-code">a-z, A-Z, 0-9, _, $</code>; không bắt đầu bằng số; không trùng từ khóa.',
+          '<strong>Naming Convention:</strong> Class: <code class="inline-code">UpperCamelCase</code> | Biến: <code class="inline-code">lowerCamelCase</code> | Hằng (<code class="inline-code">final</code>): <code class="inline-code">UPPER_SNAKE_CASE</code>.',
+          '<strong>Kiểu số:</strong> Nguyên (<code class="inline-code">byte 1B, short 2B, int 4B, long 8B</code>), Thực (<code class="inline-code">float 4B, double 8B</code>).',
+          '<strong>Chuyển đổi kiểu:</strong> Nâng kiểu tự động <code class="inline-code">double ← float ← long ← int</code>. Widening (tự động) vs Narrowing (bắt buộc ép kiểu tường minh <code class="inline-code">(int) 3.987</code> → 3).'
+        ]
+      },
+      {
+        id: 't5', num: '4.2', title: 'Câu lệnh điều khiển & Biểu thức Logic',
+        sub: 'boolean • XOR ^ • switch-case • while / do-while / for',
+        points: [
+          '<strong>Kiểu boolean:</strong> Chỉ nhận <code class="inline-code">true</code> hoặc <code class="inline-code">false</code>. Điều kiện trong <code class="inline-code">if/while</code> bắt buộc là boolean (khác C).',
+          '<strong>Toán tử logic:</strong> <code class="inline-code">&&</code> (AND), <code class="inline-code">||</code> (OR), <code class="inline-code">!</code> (NOT), <code class="inline-code">^</code> (XOR — đúng khi 2 vế khác nhau).',
+          '<strong>switch-case:</strong> Nhận <code class="inline-code">char, byte, short, int</code>. Quên <code class="inline-code">break</code> gây rơi xuống (fall-through).',
+          '<strong>Vòng lặp:</strong> <code class="inline-code">do-while</code> chạy ít nhất 1 lần. Biến khai báo trong <code class="inline-code">for (int i=0;...)</code> chỉ có phạm vi (scope) trong vòng lặp.'
+        ]
+      },
+      {
+        id: 't6', num: '4.3', title: 'Nhập/Xuất cơ bản (Scanner & System.out)',
+        sub: 'java.util.Scanner • print / println / printf',
+        points: [
+          '<strong>Scanner:</strong> Cần <code class="inline-code">import java.util.Scanner;</code>. Khởi tạo duy nhất 1 đối tượng <code class="inline-code">Scanner sc = new Scanner(System.in);</code> dùng chung cho cả chương trình.',
+          '<strong>Xuất dữ liệu:</strong> <code class="inline-code">print()</code> (không xuống dòng), <code class="inline-code">println()</code> (xuống dòng, dấu <code class="inline-code">+</code> nối chuỗi), <code class="inline-code">printf()</code> (định dạng giống C: <code class="inline-code">%d, %.2f, %s, %b, %c</code>).'
+        ]
+      },
+      {
+        id: 't7', num: '4.4–4.5', title: 'API & Lớp Math (Class Attributes)',
+        sub: 'java.lang.Math • static double PI, E • static methods',
+        points: [
+          '<strong>API:</strong> Tập hợp lớp dựng sẵn giúp lập trình viên sử dụng mà không cần biết chi tiết cài đặt bên trong.',
+          '<strong>Lớp Math:</strong> Thuộc <code class="inline-code">java.lang</code> (không cần import). Có 2 thuộc tính lớp (static): <code class="inline-code">Math.PI</code>, <code class="inline-code">Math.E</code> và các hàm static: <code class="inline-code">abs, ceil, floor, max, min, pow, random, sqrt</code>.'
+        ]
+      },
+      {
+        id: 't8', num: '4.6', title: 'Hàm tự định nghĩa & Pass-by-Value',
+        sub: 'static method • Truyền tham trị • Integer Overflow',
+        points: [
+          '<strong>Static/Class Method:</strong> Hàm giống C trong Java phải có từ khóa <code class="inline-code">static</code> trước kiểu trả về.',
+          '<strong>Pass-by-value:</strong> Mọi tham số đều truyền tham trị (tạo bản sao độc lập). Thay đổi biến nguyên thủy bên trong hàm không ảnh hưởng biến gốc bên ngoài.'
+        ]
+      }
+    ];
+
+    const FLASHCARDS = [
+      { id: 1, cat: 'Cơ bản & JVM', q: 'Ai phát triển Java, vào năm nào và tại công ty nào?', a: 'James Gosling phát triển Java vào năm 1995 tại Sun Microsystems (dựa trên nền tảng C/C++, cú pháp sạch hơn, không dùng con trỏ trực tiếp).' },
+      { id: 2, cat: 'Cơ bản & JVM', q: 'Phân biệt 3 loại lỗi: Compilation Error, Runtime Error và Logic Error?', a: '• Compilation Error: Sai cú pháp, sai kiểu dữ liệu (không biên dịch được).\n• Runtime Error: Lỗi lúc chạy (VD: chia cho 0, vượt mảng).\n• Logic Error: Chạy bình thường nhưng kết quả sai (VD: 5 / 9 = 0).' },
+      { id: 3, cat: 'Cơ bản & JVM', q: 'Tại sao Java đạt được triết lý "Compile Once, Run Anywhere"?', a: 'Java biên dịch mã nguồn (.java) ra mã trung gian Java Bytecode (.class) và chạy trên lớp phần cứng giả lập đồng nhất là JVM (Java Virtual Machine).' },
+      { id: 4, cat: 'Cơ bản & JVM', q: 'Cặp lệnh biên dịch và thực thi chuẩn cho file HelloWorld.java là gì?', a: '1. Biên dịch: javac HelloWorld.java (sinh ra HelloWorld.class)\n2. Thực thi: java HelloWorld (LƯU Ý: bỏ đuôi .class!).' },
+      { id: 5, cat: 'Cơ bản & JVM', q: 'Quy tắc giữa tên file .java và tên public class là gì?', a: 'Tên public class bắt buộc phải trùng khớp hoàn toàn (kể cả chữ hoa/thường) với tên file .java. Nếu sai sẽ bị Compilation Error.' },
+      { id: 6, cat: 'Cơ bản & JVM', q: 'Gói thư viện (package) nào được import mặc định trong Java?', a: 'Gói java.lang (chứa System, String, Math,...) được import mặc định nên không cần viết import java.lang.*;.' },
+      { id: 7, cat: 'Biến & Kiểu dữ liệu', q: 'Quy tắc đặt tên Định danh (Identifier) hợp lệ trong Java?', a: 'Chỉ chứa chữ cái (a-z, A-Z), chữ số (0-9), dấu gạch dưới (_) và dấu đô la ($). Không được bắt đầu bằng số và không trùng từ khóa.' },
+      { id: 8, cat: 'Biến & Kiểu dữ liệu', q: 'Quy ước đặt tên (Naming Convention) cho Class, Biến và Hằng số?', a: '• Class: UpperCamelCase (HelloWorld)\n• Biến: lowerCamelCase (countDays)\n• Hằng (final): UPPER_SNAKE_CASE (PASSING_MARK).' },
+      { id: 9, cat: 'Biến & Kiểu dữ liệu', q: 'Kích thước (bytes) của 6 kiểu dữ liệu số nguyên và số thực trong Java?', a: 'Nguyên: byte (1B) → short (2B) → int (4B) → long (8B)\nThực: float (4B) → double (8B). Mặc định ưu tiên int và double.' },
+      { id: 10, cat: 'Biến & Kiểu dữ liệu', q: 'Thứ tự tự động nâng kiểu khi tính toán 2 toán hạng khác kiểu?', a: 'double ← float ← long ← int. Nếu cả 2 toán hạng đều nhỏ hơn int (như byte, short), chúng đều tự động nâng lên int!' },
+      { id: 11, cat: 'Biến & Kiểu dữ liệu', q: 'Phân biệt Widening (Mở rộng) và Narrowing (Thu hẹp) khi gán?', a: '• Widening (nhỏ → lớn, VD: int sang double): Tự động chuyển đổi.\n• Narrowing (lớn → nhỏ, VD: double sang int): Bắt buộc ép kiểu tường minh (int) d (cắt phần thập phân, không làm tròn).' },
+      { id: 12, cat: 'Biến & Kiểu dữ liệu', q: 'Bẫy chia nguyên: Kết quả của 5 / 9 và (int) 3.987 là bao nhiêu?', a: '5 / 9 = 0 (chia 2 số nguyên ra số nguyên; muốn ra thực phải viết 5.0 / 9).\n(int) 3.987 = 3 (cắt bỏ phần thập phân, không làm tròn).' },
+      { id: 13, cat: 'Điều khiển & I/O', q: 'Kiểu boolean trong Java khác gì với C? Toán tử XOR (^) hoạt động thế nào?', a: 'Java chỉ nhận true/false (viết if(x%3) gây Compilation Error). Toán tử ^ (XOR) trả về true khi 2 vế KHÁC nhau, false khi 2 vế giống nhau.' },
+      { id: 14, cat: 'Điều khiển & I/O', q: 'switch-case cơ bản nhận những kiểu nào? Quên break gây hiện tượng gì?', a: 'Nhận char, byte, short, int (sau này thêm String, enum; KHÔNG nhận double/float). Quên break gây hiện tượng fall-through (rơi xuống chạy tiếp các case dưới).' },
+      { id: 15, cat: 'Điều khiển & I/O', q: 'Sự khác biệt cốt lõi giữa vòng lặp while và do-while?', a: 'while kiểm tra điều kiện trước (có thể chạy 0 lần). do-while chạy thân vòng lặp ít nhất 1 lần rồi mới kiểm tra điều kiện.' },
+      { id: 16, cat: 'Điều khiển & I/O', q: 'Phạm vi (scope) của biến i trong for (int i = 0; i < 5; i++) là ở đâu?', a: 'Chỉ tồn tại bên trong vòng lặp for. Truy cập biến i bên ngoài vòng for sẽ gây Compilation Error.' },
+      { id: 17, cat: 'Điều khiển & I/O', q: 'Cách khai báo và lưu ý quan trọng khi dùng lớp Scanner?', a: 'Phải import java.util.Scanner; (hoặc java.util.*). Khởi tạo: Scanner sc = new Scanner(System.in); và chỉ cần tạo duy nhất 1 đối tượng Scanner cho cả chương trình.' },
+      { id: 18, cat: 'Điều khiển & I/O', q: 'Phân biệt System.out.print, println và printf?', a: 'print: không xuống dòng. println: tự xuống dòng. printf: in định dạng giống C (VD: %.2f làm tròn 2 chữ số thập phân: 3.456 → 3.46).' },
+      { id: 19, cat: 'Điều khiển & I/O', q: 'Kết quả của "Sum = " + 5 + 3 khác gì 5 + 3 + " = Sum"?', a: 'Thực hiện từ trái sang phải: "Sum = " + 5 + 3 → "Sum = 53". Còn 5 + 3 + " = Sum" → "8 = Sum".' },
+      { id: 20, cat: 'API, Math & Hàm', q: 'Lớp Math nằm ở gói nào? Cách gọi thuộc tính và phương thức của Math?', a: 'Nằm trong java.lang (không cần import). Các hằng Math.PI, Math.E và hàm Math.sqrt(), Math.pow(), Math.ceil(), Math.floor() đều là static, gọi trực tiếp qua tên lớp Math (không cần new Math()).' },
+      { id: 21, cat: 'API, Math & Hàm', q: 'Cơ chế truyền tham số (Parameter Passing) trong Java là gì?', a: 'Mọi tham số đều truyền theo cơ chế Pass-by-value (truyền tham trị). Thay đổi biến nguyên thủy bên trong hàm không làm thay đổi biến gốc bên ngoài.' },
+      { id: 22, cat: 'API, Math & Hàm', q: 'Điều gì xảy ra khi gọi factorial(40) với kiểu trả về int?', a: 'Không báo lỗi biên dịch hay runtime, nhưng trả về kết quả sai (số âm hoặc 0) do tràn số nguyên 32-bit (Integer Overflow).' }
+    ];
+
+    const QUIZ_DATA = [
+      { id: 1, q: 'Java được phát triển vào năm 1995 bởi James Gosling tại Sun Microsystems dựa trên nền tảng C/C++. Điểm khác biệt thiết kế cốt lõi giúp Java có cú pháp sạch sẽ và an toàn hơn so với C/C++ là gì?', opts: ['Loại bỏ hoàn toàn các cấu trúc rẽ nhánh và vòng lặp của C/C++.', 'Hạn chế tương tác trực tiếp ở mức thấp với phần cứng, chẳng hạn không dùng con trỏ trực tiếp.', 'Biên dịch trực tiếp mã nguồn thành mã máy thuần túy để tối ưu tốc độ.', 'Tự động phát hiện và sửa các lỗi logic trong quá trình biên dịch.'], ans: 1, exp: 'Java lược bỏ tương tác mức thấp với phần cứng (như con trỏ trực tiếp trong C/C++) giúp cú pháp sạch sẽ và an toàn hơn.' },
+      { id: 2, q: 'Tại sao file thực thi của C (như a.out) biên dịch trên Linux không thể mang sang Windows chạy, trong khi file .class của Java lại chạy được trên nhiều hệ điều hành khác nhau?', opts: ['Vì trình biên dịch javac tự động tạo ra nhiều bản mã máy tương ứng cho từng hệ điều hành.', 'Vì file .class thực chất vẫn là mã nguồn và được hệ điều hành đích tự biên dịch lại mỗi lần chạy.', 'Vì file .class chứa mã trung gian (Java Bytecode) chạy trên lớp phần cứng giả lập đồng nhất là JVM.', 'Vì Java chỉ hỗ trợ các phép toán cơ bản không phụ thuộc vào CPU hay bộ nhớ.'], ans: 2, exp: 'File .class là Java Bytecode, chạy trên lớp trung gian đồng nhất JVM (Compile Once, Run Anywhere).' },
+      { id: 3, q: 'Giả sử bạn đã viết xong mã nguồn hợp lệ trong file MyApp.java. Cặp lệnh tuần tự nào sau đây dùng để biên dịch và thực thi chương trình này đúng chuẩn trên dòng lệnh?', opts: ['java MyApp.java sau đó javac MyApp', 'javac MyApp sau đó java MyApp.class', 'javac MyApp.java sau đó java MyApp.class', 'javac MyApp.java sau đó java MyApp'], ans: 3, exp: 'Biên dịch dùng javac kèm đuôi .java; thực thi dùng java và BỎ đuôi .class.' },
+      { id: 4, q: 'Xét đoạn mã Java: int a = 10; int b = 0; int c = a / b; Khi biên dịch và chạy đoạn mã này, loại lỗi nào sẽ xảy ra?', opts: ['Runtime Error (Lỗi lúc chạy)', 'Compilation Error (Lỗi biên dịch)', 'Logic Error (Lỗi logic)', 'Không có lỗi, biến c nhận giá trị 0.'], ans: 0, exp: 'Cú pháp hoàn toàn đúng nên biên dịch thành công, nhưng khi chạy sẽ phát sinh ngoại lệ chia cho 0 (Runtime Error).' },
+      { id: 5, q: 'Trong đoạn mã: double d; int i = 31415; d = i / 10000; Lập trình viên kỳ vọng biến d nhận giá trị 3.1415. Chương trình biên dịch và chạy bình thường, vậy giá trị thực tế của d và loại lỗi tương ứng là gì?', opts: ['d = 3.1415, không có lỗi.', 'd = 3, gây ra Runtime Error.', 'd = 3.0, đây là Logic Error (Lỗi logic).', 'Gây ra Compilation Error do gán kết quả kiểu int cho biến kiểu double.'], ans: 2, exp: 'i / 10000 là phép chia nguyên cho ra 3, sau đó gán vào double d thành 3.0. Đây là Logic Error.' },
+      { id: 6, q: 'Bạn lưu một file mã nguồn với tên helloworld.java và bên trong khai báo public class HelloWorld { ... }. Điều gì sẽ xảy ra khi bạn chạy lệnh javac helloworld.java?', opts: ['Xảy ra Compilation Error vì tên public class bắt buộc phải trùng khớp hoàn toàn (kể cả hoa/thường) với tên file .java.', 'Biên dịch thành công và sinh ra file helloworld.class.', 'Biên dịch thành công và sinh ra file HelloWorld.class.', 'Biên dịch thành công nhưng sẽ báo Runtime Error khi chạy trên JVM.'], ans: 0, exp: 'Java phân biệt chữ hoa/thường và bắt buộc tên file .java phải trùng khớp 100% với tên public class.' },
+      { id: 7, q: 'Giả sử file App.java chứa 1 lớp public class App (có hàm main) cùng với 2 lớp khác là class Helper và class Data. Sau khi biên dịch thành công bằng lệnh javac App.java, hệ thống sẽ sinh ra bao nhiêu file .class?', opts: ['1 file duy nhất là App.class.', '2 file là App.class và Helper.class.', 'Không sinh ra file nào vì Java cấm viết nhiều hơn 1 class trong cùng một file .java.', '3 file riêng biệt là App.class, Helper.class và Data.class.'], ans: 3, exp: 'Mỗi class trong Java khi biên dịch sẽ sinh ra một file .class riêng biệt mang tên lớp đó.' },
+      { id: 8, q: 'Phát biểu nào sau đây là ĐÚNG về gói thư viện (package) và lệnh import trong Java?', opts: ['Gói java.lang (chứa System, String, Math,...) được import mặc định nên không cần viết import java.lang.*;.', 'Bắt buộc phải viết import java.lang.*; ở đầu file thì mới sử dụng được System.out.println.', 'Lớp Scanner nằm trong gói java.lang nên có thể dùng trực tiếp mà không cần import.', 'Ký tự * (wildcard) trong lệnh import chỉ dùng để import duy nhất một lớp đầu tiên trong gói.'], ans: 0, exp: 'Gói java.lang được import mặc định. Scanner nằm trong java.util nên phải import.' },
+      { id: 9, q: 'Trong các tên định danh (Identifier) sau đây, tên nào HỢP LỆ theo quy tắc đặt tên của Java?', opts: ['2ndValue', 'total-sum', 'class', '$max_Value2'], ans: 3, exp: '$max_Value2 chỉ gồm $, chữ cái, _, số và không bắt đầu bằng số. 2ndValue bắt đầu bằng số, total-sum có dấu -, class là từ khóa.' },
+      { id: 10, q: 'Khai báo biến nào sau đây sẽ gây ra Compilation Error (lỗi biên dịch) do vi phạm quy tắc đặt tên định danh trong Java?', opts: ['int _score = 10;', 'int 1stPlace = 1;', 'int $price = 50;', 'int Int = 100;'], ans: 1, exp: '1stPlace bắt đầu bằng chữ số (1) nên vi phạm quy tắc đặt tên định danh.' },
+      { id: 11, q: 'Theo đúng cú pháp khai báo hằng số và quy ước đặt tên (Naming Convention) trong Java, khai báo nào sau đây là chuẩn xác nhất?', opts: ['public static const int passingMark = 65;', 'public static final int PASSING_MARK = 65;', 'public static final int PassingMark = 65;', 'final int passing_mark = 65;'], ans: 1, exp: 'Hằng số trong Java dùng từ khóa final và đặt tên VIẾT HOA toàn bộ cách nhau bằng gạch dưới (UPPER_SNAKE_CASE).' },
+      { id: 12, q: 'Dãy nào sau đây liệt kê ĐÚNG các kiểu dữ liệu số nguyên trong Java theo thứ tự kích thước bộ nhớ (bytes) tăng dần?', opts: ['byte (1) -> short (2) -> int (4) -> long (8)', 'byte (1) -> short (2) -> int (4) -> long (16)', 'short (1) -> byte (2) -> int (4) -> long (8)', 'byte (1) -> int (2) -> short (4) -> long (8)'], ans: 0, exp: '4 kiểu số nguyên tăng dần: byte (1B), short (2B), int (4B), long (8B).' },
+      { id: 13, q: 'Xét đoạn mã: byte a = 10; byte b = 20; byte c = a + b; Chuyện gì sẽ xảy ra khi biên dịch đoạn mã này?', opts: ['Biên dịch thành công và biến c nhận giá trị 30.', 'Xảy ra Runtime Error do tràn miền giá trị của kiểu byte.', 'Biên dịch thành công nhưng biến c nhận giá trị 0 do lỗi logic.', 'Xảy ra Compilation Error vì hai toán hạng kiểu byte khi tính toán đều tự động nâng lên int, không thể gán trực tiếp kết quả kiểu int vào biến byte nếu không ép kiểu.'], ans: 3, exp: 'Các toán hạng nhỏ hơn int (byte, short) tự động nâng lên int khi tính toán, nên a + b có kiểu int.' },
+      { id: 14, q: 'Cho các biến: int a = 5; long b = 10; float c = 2.5f; double d = 4.0; Theo quy tắc tự động nâng kiểu trong biểu thức số học, kết quả của biểu thức (a + b) * c + d sẽ mang kiểu dữ liệu nào?', opts: ['int', 'long', 'float', 'double'], ans: 3, exp: 'double có độ ưu tiên nâng kiểu cao nhất trong các kiểu số học.' },
+      { id: 15, q: 'Giá trị của hai biến x và y sau khi thực hiện các lệnh: int x = (int) 3.987; double y = 5 / 9; là bao nhiêu?', opts: ['x = 4 và y = 0.5555555555555556', 'x = 4 và y = 0.0', 'x = 3 và y = 0.0', 'x = 3 và y = 0.5'], ans: 2, exp: '(int) 3.987 cắt bỏ phần thập phân ra 3; 5 / 9 chia nguyên ra 0 rồi gán vào double thành 0.0.' },
+      { id: 16, q: 'Để sửa lỗi chia nguyên trong đoạn mã int i = 31415; double d = ...; sao cho d nhận đúng giá trị 3.1415, cách viết nào sau đây VẪN BỊ SAI (vẫn cho kết quả 3.0)?', opts: ['d = (double) (i / 10000);', 'd = (double) i / 10000;', 'd = i / 10000.0;', 'd = i / (double) 10000;'], ans: 0, exp: '(double) (i / 10000) thực hiện phép chia nguyên trong ngoặc trước (ra 3) rồi mới ép sang double (3.0).' },
+      { id: 17, q: 'Xét hàm tính giai thừa public static int factorial(int n). Nếu truyền vào n = 40 và chạy chương trình, chuyện gì sẽ xảy ra?', opts: ['Trình biên dịch báo Compilation Error vì 40! vượt quá giới hạn của kiểu int.', 'JVM báo Runtime Error và dừng đột ngột chương trình.', 'Chương trình vẫn chạy không báo lỗi nhưng trả về kết quả sai (số âm hoặc 0) do tràn số nguyên (Integer Overflow).', 'Java tự động chuyển kiểu trả về của hàm từ int sang double để chứa đủ kết quả.'], ans: 2, exp: 'Java không tự báo lỗi khi tràn số nguyên int, kết quả sẽ bị tràn bit thành số âm hoặc 0.' },
+      { id: 18, q: 'Cho biến int x = 5; Câu lệnh điều kiện nào sau đây hợp lệ trong ngôn ngữ C nhưng sẽ gây Compilation Error ngay lập tức trong Java?', opts: ['if (x % 3 != 0) { System.out.println("Khong chia het"); }', 'if (x % 3) { System.out.println("Khong chia het"); }', 'if (x > 0 && x < 10) { System.out.println("Hop le"); }', 'if (!(x == 0)) { System.out.println("Khac 0"); }'], ans: 1, exp: 'Điều kiện trong if() của Java bắt buộc phải trả về kiểu boolean, không chấp nhận số nguyên như C.' },
+      { id: 19, q: 'Cho boolean a = true; boolean b = false; Biểu thức logic nào sau đây cho kết quả là false?', opts: ['a ^ b', 'a || b', 'a && !b', 'a ^ !b'], ans: 3, exp: '!b là true, nên a ^ !b là true ^ true = false (XOR chỉ đúng khi 2 vế khác nhau).' },
+      { id: 20, q: 'Trong cú pháp câu lệnh switch-case của Java cơ bản, kiểu dữ liệu nào sau đây KHÔNG ĐƯỢC PHÉP dùng làm biểu thức trong switch(...)?', opts: ['char', 'byte', 'double', 'short'], ans: 2, exp: 'switch-case không hỗ trợ kiểu số thực (float, double).' },
+      { id: 21, q: 'Xét đoạn mã: int n = 2; int res = 0; switch (n) { case 1: res += 1; case 2: res += 2; case 3: res += 3; break; default: res += 10; } Giá trị cuối cùng của res là bao nhiêu?', opts: ['2', '5', '15', '6'], ans: 1, exp: 'Vào case 2 (res = 2), do không có break nên rơi xuống (fall-through) case 3 (res = 2 + 3 = 5), gặp break và thoát.' },
+      { id: 22, q: 'Cho giá trị ban đầu x = 10. Xét hai vòng lặp chạy độc lập: Vòng 1 là while (x < 10) { x++; } và Vòng 2 là do { x++; } while (x < 10); Giá trị của x sau khi kết thúc Vòng 1 và Vòng 2 lần lượt là bao nhiêu?', opts: ['Vòng 1: 10, Vòng 2: 11', 'Vòng 1: 10, Vòng 2: 10', 'Vòng 1: 11, Vòng 2: 11', 'Vòng 1: 11, Vòng 2: 10'], ans: 0, exp: 'while kiểm tra điều kiện trước (10 < 10 sai → không chạy, x = 10). do-while chạy ít nhất 1 lần (x tăng thành 11) rồi mới kiểm tra.' },
+      { id: 23, q: 'Xét đoạn mã: for (int i = 0; i < 5; i++) { System.out.print(i); } System.out.println(i); Điều gì xảy ra khi biên dịch và chạy đoạn mã này?', opts: ['In ra 012345', 'In ra 012344', 'Xảy ra Compilation Error tại lệnh System.out.println(i); vì phạm vi (scope) của biến i chỉ tồn tại bên trong vòng lặp for.', 'Xảy ra Runtime Error vì biến i đã vượt quá điều kiện dừng.'], ans: 2, exp: 'Biến i khai báo trong phần khởi tạo của vòng for chỉ có phạm vi (scope) bên trong vòng lặp đó.' },
+      { id: 24, q: 'Khi sử dụng lớp Scanner để nhập nhiều giá trị từ bàn phím trong một chương trình Java, nhận định nào sau đây là ĐÚNG?', opts: ['Cần khai báo import java.lang.Scanner; và tạo mới một đối tượng Scanner trước mỗi lần nhập.', 'Không cần import thư viện vì Scanner được nạp sẵn mặc định.', 'Khởi tạo bằng lệnh Scanner sc = new Scanner(System.out); để đọc từ bàn phím.', 'Cần import java.util.Scanner; (hoặc java.util.*) và chỉ cần khởi tạo duy nhất 1 đối tượng Scanner sc = new Scanner(System.in); để dùng chung cho mọi lần nhập.'], ans: 3, exp: 'Scanner nằm trong java.util, gắn vào System.in và chỉ cần khởi tạo 1 đối tượng dùng chung.' },
+      { id: 25, q: 'Hai câu lệnh System.out.println("Sum = " + 5 + 3); và System.out.println(5 + 3 + " = Sum"); sẽ lần lượt in ra màn hình kết quả nào?', opts: ['Sum = 8 và 8 = Sum', 'Sum = 53 và 8 = Sum', 'Sum = 53 và 53 = Sum', 'Gây Compilation Error vì không thể dùng dấu + giữa chuỗi và số nguyên.'], ans: 1, exp: 'Biểu thức cộng tính từ trái sang phải: chuỗi + số sẽ nối chuỗi ("Sum = 53"), còn số + số cộng số học trước ("8 = Sum").' },
+      { id: 26, q: 'Lệnh System.out.printf("%.2f", 3.456); sẽ in ra màn hình kết quả nào?', opts: ['3.46 (làm tròn đến 2 chữ số thập phân)', '3.45 (cắt bỏ phần thập phân thừa)', '3.456', '3.00'], ans: 0, exp: 'printf("%.2f", ...) tự động làm tròn đến 2 chữ số thập phân (3.456 → 3.46).' },
+      { id: 27, q: 'Xét lớp Math trong Java API, phát biểu nào sau đây là SAI?', opts: ['Math.PI và Math.E là các thuộc tính hằng số của lớp (static double).', 'Các phương thức như Math.pow(), Math.sqrt(), Math.random() đều là phương thức static, gọi trực tiếp qua tên lớp Math.', 'Không cần viết lệnh import để sử dụng lớp Math vì nó thuộc gói java.lang.', 'Bắt buộc phải khởi tạo đối tượng Math m = new Math(); trước khi gọi các hàm toán học.'], ans: 3, exp: 'Các phương thức của Math đều là static, gọi trực tiếp qua tên lớp Math. (Không cần và không thể khởi tạo new Math()).' },
+      { id: 28, q: 'Giá trị và kiểu dữ liệu của biểu thức Math.ceil(2.1) + Math.floor(2.9) trong Java là gì?', opts: ['4.0 (kiểu double)', '5.0 (kiểu double)', '6.0 (kiểu double)', '5 (kiểu int)'], ans: 1, exp: 'Math.ceil(2.1) = 3.0 (làm tròn lên), Math.floor(2.9) = 2.0 (làm tròn xuống). Tổng = 5.0 (kiểu double).' },
+      { id: 29, q: 'Xét phương thức public static void addTen(int x) { x = x + 10; }. Trong hàm main(), ta viết: int a = 5; addTen(a); System.out.println(a); Kết quả in ra màn hình là bao nhiêu và tại sao?', opts: ['In ra 15, vì tham số x thao tác trực tiếp trên vùng nhớ của biến gốc a.', 'In ra 10, vì biến x được gán lại từ đầu bên trong hàm.', 'In ra 5, vì Java truyền tham số theo cơ chế Pass-by-value (truyền tham trị), tham số x chỉ là bản sao độc lập của a.', 'Gây Compilation Error vì tên biến a không trùng với tên tham số x.'], ans: 2, exp: 'Java luôn truyền tham trị (Pass-by-value): x chỉ là bản sao của a nên thay đổi x không ảnh hưởng đến a.' },
+      { id: 30, q: 'Cho hai biến int i = 100; double d = 9.7; Xét hai lệnh gán độc lập: Lệnh 1 là d = i; và Lệnh 2 là i = d; Nhận định nào sau đây là ĐÚNG?', opts: ['Cả hai lệnh đều hợp lệ vì Java tự động chuyển đổi hai chiều giữa int và double.', 'Lệnh 1 gây lỗi biên dịch (Narrowing), Lệnh 2 hợp lệ (Widening).', 'Lệnh 1 hợp lệ nhờ tự động mở rộng (Widening), Lệnh 2 gây Compilation Error vì thu hẹp (Narrowing) bắt buộc phải ép kiểu tường minh (int) d.', 'Cả hai lệnh đều gây Compilation Error nếu không ép kiểu tường minh.'], ans: 2, exp: 'd = i là Widening (tự động). i = d là Narrowing nên bắt buộc ép kiểu tường minh (int) d.' }
+    ];
+
+    const EXAM_TRAPS = [
+      { title: '1. Chia hai số nguyên', tag: 'Logic Error', desc: '<code class="inline-code">5 / 9</code> ra <code class="inline-code">0</code>, không phải 0.555. Phải viết <code class="inline-code">5.0 / 9</code> hoặc <code class="inline-code">(double) 5 / 9</code>.' },
+      { title: '2. byte + byte = int', tag: 'Compile Error', desc: 'Hai toán hạng <code class="inline-code">byte</code> hoặc <code class="inline-code">short</code> khi tính toán tự động nâng lên <code class="inline-code">int</code>. Gán lại vào <code class="inline-code">byte</code> sẽ lỗi nếu không ép kiểu.' },
+      { title: '3. if (x % 3) kiểu C', tag: 'Compile Error', desc: 'Java không coi 0 là false. Điều kiện trong <code class="inline-code">if/while</code> bắt buộc là <code class="inline-code">boolean</code>: <code class="inline-code">if (x % 3 != 0)</code>.' },
+      { title: '4. Quên break trong switch', tag: 'Fall-through', desc: 'Không có <code class="inline-code">break;</code> sẽ chạy tuột xuống các <code class="inline-code">case</code> bên dưới cho tới khi gặp <code class="inline-code">break</code> hoặc hết khối.' },
+      { title: '5. Phạm vi (Scope) biến for', tag: 'Compile Error', desc: 'Biến <code class="inline-code">i</code> khai báo trong <code class="inline-code">for (int i=0;...)</code> chỉ tồn tại trong vòng lặp. Dùng ngoài vòng lặp sẽ lỗi.' },
+      { title: '6. Tên file ≠ public class', tag: 'Compile Error', desc: 'File <code class="inline-code">helloworld.java</code> chứa <code class="inline-code">public class HelloWorld</code> sẽ báo lỗi biên dịch (phân biệt hoa/thường).' },
+      { title: '7. Chạy lệnh java kèm .class', tag: 'CLI Error', desc: 'Biên dịch: <code class="inline-code">javac App.java</code>. Thực thi: <code class="inline-code">java App</code> (tuyệt đối KHÔNG thêm đuôi <code class="inline-code">.class</code>).' },
+      { title: '8. Pass-by-value', tag: 'Bản chất hàm', desc: 'Thay đổi tham số kiểu nguyên thủy bên trong hàm KHÔNG làm thay đổi giá trị biến gốc ngoài <code class="inline-code">main()</code>.' },
+      { title: '9. Integer Overflow', tag: 'Tràn số', desc: 'Vượt ngưỡng <code class="inline-code">int</code> 32-bit (như <code class="inline-code">factorial(40)</code>) không báo lỗi mà quay vòng ra số âm hoặc 0.' },
+      { title: '10. Khởi tạo new Math()', tag: 'Static API', desc: 'Lớp <code class="inline-code">Math</code> thuộc <code class="inline-code">java.lang</code>, mọi hàm và hằng số (<code class="inline-code">Math.PI</code>) đều là <code class="inline-code">static</code>, gọi trực tiếp qua tên lớp.' }
+    ];
+
+    /* ==========================================================================
+       2. STATE MANAGEMENT & LOCALSTORAGE
+       ========================================================================== */
+    const STORAGE_KEY = 'java_ch1_503005_state_v1';
+    let appState = {
+      theme: 'dark',
+      completedTopics: [],
+      fcKnown: [],
+      quizAnswers: {} // { questionId: selectedIndex }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          appState = { ...appState, ...parsed };
+        }
+      } catch (e) { /* ignore storage errors */ }
+      applyTheme();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) { /* ignore */ }
+      updateGlobalProgress();
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', appState.theme);
+      const isDark = appState.theme === 'dark';
+      document.getElementById('desktopThemeBtn').textContent = isDark ? '☀️ Chuyển sang Light Mode' : '🌙 Chuyển sang Dark Mode';
+      document.getElementById('mobileThemeBtn').textContent = isDark ? '☀️ Light' : '🌙 Dark';
+    }
+
+    function toggleTheme() {
+      appState.theme = appState.theme === 'dark' ? 'light' : 'dark';
+      applyTheme();
+      saveState();
+    }
+
+    function updateGlobalProgress() {
+      const tCount = appState.completedTopics.length;
+      const fcCount = appState.fcKnown.length;
+      let qCorrect = 0;
+      QUIZ_DATA.forEach(q => {
+        if (appState.quizAnswers[q.id] === q.ans) qCorrect++;
+      });
+
+      document.getElementById('navOverviewBadge').textContent = `${tCount}/${OVERVIEW_TOPICS.length}`;
+      document.getElementById('navFcBadge').textContent = `${fcCount}/${FLASHCARDS.length}`;
+      document.getElementById('navQuizBadge').textContent = `${qCorrect}/${QUIZ_DATA.length}`;
+
+      document.getElementById('statTopics').textContent = `${tCount} / ${OVERVIEW_TOPICS.length}`;
+      document.getElementById('statFc').textContent = `${fcCount} / ${FLASHCARDS.length}`;
+      document.getElementById('statQuiz').textContent = `${qCorrect} / ${QUIZ_DATA.length}`;
+
+      const totalItems = OVERVIEW_TOPICS.length + FLASHCARDS.length + QUIZ_DATA.length;
+      const pct = Math.round(((tCount + fcCount + qCorrect) / totalItems) * 100);
+      document.getElementById('sidebarProgressPct').textContent = `${pct}%`;
+      document.getElementById('sidebarProgressFill').style.width = `${pct}%`;
+    }
+
+    /* ==========================================================================
+       3. NAVIGATION
+       ========================================================================== */
+    let activeTab = 'overview';
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.module-section').forEach(s => s.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+
+      document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function switchLab(num) {
+      document.querySelectorAll('.lab-panel').forEach(p => p.classList.remove('active'));
+      document.getElementById(`lab-${num}`).classList.add('active');
+      document.querySelectorAll('.lab-tab-btn').forEach((b, idx) => {
+        b.classList.toggle('active', idx + 1 === num);
+      });
+    }
+
+    /* ==========================================================================
+       4. MODULE 1: OVERVIEW RENDER
+       ========================================================================== */
+    function renderOverview() {
+      const container = document.getElementById('roadmapContainer');
+      container.innerHTML = OVERVIEW_TOPICS.map(t => {
+        const done = appState.completedTopics.includes(t.id);
+        return `
+          <div class="topic-card ${done ? 'completed' : ''}" id="card-${t.id}">
+            <div class="topic-header" onclick="toggleTopicCard('${t.id}')">
+              <div class="topic-title-wrap">
+                <div class="topic-num">${done ? '✓' : t.num}</div>
+                <div>
+                  <div class="topic-title">${t.title}</div>
+                  <div class="topic-sub">${t.sub}</div>
+                </div>
+              </div>
+              <span style="color:var(--text-muted); font-size:18px;">▾</span>
+            </div>
+            <div class="topic-body">
+              <ul>${t.points.map(p => `<li>${p}</li>`).join('')}</ul>
+              <button class="btn btn-sm ${done ? 'btn-green' : 'btn-primary'}" onclick="toggleTopicDone('${t.id}')">
+                ${done ? '✓ Đã ôn xong (Bấm để bỏ)' : 'Đánh dấu Đã ôn xong'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleTopicCard(id) {
+      document.getElementById(`card-${id}`).classList.toggle('open');
+    }
+
+    function toggleTopicDone(id) {
+      const idx = appState.completedTopics.indexOf(id);
+      if (idx >= 0) appState.completedTopics.splice(idx, 1);
+      else appState.completedTopics.push(id);
+      saveState();
+      renderOverview();
+      document.getElementById(`card-${id}`).classList.add('open');
+    }
+
+    /* ==========================================================================
+       5. MODULE 2: INTERACTIVE LABS LOGIC
+       ========================================================================== */
+    // --- Lab 1: Run Cycle ---
+    let rcStep = 0;
+    function runCycleStep() {
+      rcStep = (rcStep % 3) + 1;
+      for (let i = 1; i <= 3; i++) {
+        ['c', 'j'].forEach(prefix => {
+          const el = document.getElementById(`${prefix}-step-${i}`);
+          el.classList.remove('active-step', 'done-step');
+          if (i < rcStep) el.classList.add('done-step');
+          else if (i === rcStep) el.classList.add('active-step');
+        });
+      }
+    }
+    function resetRunCycle() {
+      rcStep = 0;
+      document.querySelectorAll('.step-node').forEach(el => el.classList.remove('active-step', 'done-step'));
+    }
+
+    function showErrorDemo(type) {
+      const box = document.getElementById('errorDemoBox');
+      if (type === 'compile') {
+        box.textContent = `// 1. COMPILATION ERROR (Lỗi biên dịch)\n// File lưu là helloworld.java nhưng bên trong viết:\npublic class HelloWorld {\n    public static void main(String[] args) {\n        System.out.println("Hi") // Thiếu dấu ;\n    }\n}\n// => Trình biên dịch javac báo lỗi ngay, KHÔNG sinh ra file .class!`;
+      } else if (type === 'runtime') {
+        box.textContent = `// 2. RUNTIME ERROR (Lỗi lúc chạy)\nint a = 10;\nint b = 0;\nint c = a / b;\n// => Biên dịch thành công, nhưng khi chạy trên JVM sẽ dừng đột ngột:\n// Exception in thread "main" java.lang.ArithmeticException: / by zero`;
+      } else {
+        box.textContent = `// 3. LOGIC ERROR (Lỗi logic)\ndouble d;\nint i = 31415;\nd = i / 10000;\n// => Chương trình chạy êm ru, không báo lỗi gì!\n// Nhưng kết quả d = 3.0 thay vì 3.1415 do phép chia hai số nguyên.`;
+      }
+    }
+
+    // --- Lab 2: Data Types & Casting ---
+    const DTYPES = [
+      { name: 'byte', bytes: 1, color: '#22c55e', range: '-128 đến 127' },
+      { name: 'short', bytes: 2, color: '#10b981', range: '-32,768 đến 32,767' },
+      { name: 'int', bytes: 4, color: '#38bdf8', range: '-2³¹ đến 2³¹-1 (Mặc định)' },
+      { name: 'long', bytes: 8, color: '#6366f1', range: '-2⁶³ đến 2⁶³-1' },
+      { name: 'float', bytes: 4, color: '#a855f7', range: 'Số thực 32-bit (thêm f)' },
+      { name: 'double', bytes: 8, color: '#f97316', range: 'Số thực 64-bit (Mặc định)' }
+    ];
+
+    const EXPR_DEMOS = [
+      { label: '5 / 9', out: 'Toán hạng: int / int → Phép chia nguyên!\nKết quả: 0 (kiểu int)' },
+      { label: '5.0 / 9', out: 'Toán hạng: double / int → Tự động nâng 9 lên double (9.0).\nKết quả: 0.5555555555555556 (kiểu double)' },
+      { label: '(int) 3.987', out: 'Ép kiểu tường minh (Narrowing): Cắt bỏ phần thập phân, KHÔNG làm tròn!\nKết quả: 3 (kiểu int)' },
+      { label: 'byte c = a + b;', out: 'byte a = 10, b = 20;\na + b tự động nâng lên kiểu int (30).\nGán int vào byte → COMPILATION ERROR! Phải ép: (byte)(a + b).' },
+      { label: 'd = (double)(i / 10000)', out: 'i = 31415. Trong ngoặc chia nguyên trước: 31415 / 10000 = 3.\nSau đó mới ép sang double → 3.0 (VẪN SAI LOGIC!).' },
+      { label: 'd = (double) i / 10000', out: 'Ép i thành 31415.0 trước, rồi chia 10000 (nâng thành 10000.0).\nKết quả: 3.1415 (CHUẨN XÁC!).' },
+      { label: 'd = i (Widening)', out: 'int i = 100; double d = i;\nGán miền nhỏ sang miền lớn → Tự động chuyển đổi thành 100.0 (HỢP LỆ).' },
+      { label: 'i = d (Narrowing)', out: 'double d = 9.7; int i = d;\nGán miền lớn sang nhỏ không ép kiểu → COMPILATION ERROR!' }
+    ];
+
+    function initLab2() {
+      document.getElementById('dtypeBars').innerHTML = DTYPES.map(d => `
+        <div class="dtype-bar-row">
+          <code style="font-weight:700;">${d.name}</code>
+          <div class="dtype-track">
+            <div class="dtype-fill" style="width:${(d.bytes / 8) * 100}%; background:${d.color};">${d.bytes} byte${d.bytes > 1 ? 's' : ''}</div>
+          </div>
+          <span class="dtype-range" style="font-size:12px; color:var(--text-secondary);">${d.range}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('exprButtons').innerHTML = EXPR_DEMOS.map((e, idx) => `
+        <button class="expr-btn ${idx === 0 ? 'active' : ''}" onclick="selectExpr(${idx}, this)">${e.label}</button>
+      `).join('');
+      selectExpr(0);
+    }
+
+    function selectExpr(idx, btn) {
+      if (btn) {
+        document.querySelectorAll('.expr-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      }
+      document.getElementById('exprResultBox').textContent = `// Biểu thức: ${EXPR_DEMOS[idx].label}\n${EXPR_DEMOS[idx].out}`;
+    }
+
+    // --- Lab 3: Identifier Checker ---
+    const JAVA_KEYWORDS = new Set(['abstract','assert','boolean','break','byte','case','catch','char','class','const','continue','default','do','double','else','enum','extends','final','finally','float','for','goto','if','implements','import','instanceof','int','interface','long','native','new','package','private','protected','public','return','short','static','strictfp','super','switch','synchronized','this','throw','throws','transient','try','void','volatile','while','true','false','null']);
+
+    function setIdent(val) {
+      const inp = document.getElementById('identInput');
+      inp.value = val;
+      checkIdentifier(val);
+    }
+
+    function checkIdentifier(val) {
+      const box = document.getElementById('identResult');
+      if (!val) {
+        box.innerHTML = 'Nhập một tên bất kỳ ở trên để kiểm tra tính hợp lệ và chuẩn Naming Convention.';
+        return;
+      }
+      const errors = [];
+      if (/^[0-9]/.test(val)) errors.push('Không được bắt đầu bằng chữ số.');
+      if (!/^[a-zA-Z0-9_$]+$/.test(val)) errors.push('Chứa ký tự không hợp lệ (chỉ cho phép a-z, A-Z, 0-9, _, $).');
+      if (JAVA_KEYWORDS.has(val)) errors.push(`"${val}" là từ khóa (keyword) hoặc hằng dành riêng của Java.`);
+
+      if (errors.length > 0) {
+        box.innerHTML = `<span class="tag tag-red">✗ COMPILATION ERROR (Không hợp lệ)</span><ul style="margin:8px 0 0 18px; font-size:13.5px;">${errors.map(e => `<li>${e}</li>`).join('')}</ul>`;
+      } else {
+        let conv = 'Hợp lệ về mặt cú pháp.';
+        if (/^[A-Z][A-Z0-9_]*$/.test(val) && val.includes('_')) conv = 'Chuẩn đặt tên <strong>Hằng số (UPPER_SNAKE_CASE)</strong>.';
+        else if (/^[A-Z][a-zA-Z0-9]*$/.test(val)) conv = 'Chuẩn đặt tên <strong>Lớp / Class (UpperCamelCase)</strong>.';
+        else if (/^[a-z][a-zA-Z0-9]*$/.test(val)) conv = 'Chuẩn đặt tên <strong>Biến / Phương thức (lowerCamelCase)</strong>.';
+        box.innerHTML = `<span class="tag tag-green">✓ HỢP LỆ (Valid Java Identifier)</span><div style="margin-top:8px; font-size:13.5px;">${conv}</div>`;
+      }
+    }
+
+    // --- Lab 4: Control Flow & Boolean ---
+    function updateSwitchSim() {
+      const b2 = document.getElementById('brk2').checked;
+      const b3 = document.getElementById('brk3').checked;
+      let res = 0;
+      let trace = [];
+      // n = 2
+      res += 2; trace.push('case 2 (+2)');
+      if (!b2) {
+        res += 3; trace.push('fall-through → case 3 (+3)');
+        if (!b3) {
+          res += 10; trace.push('fall-through → default (+10)');
+        }
+      }
+      document.getElementById('switchCodeView').textContent =
+`int n = 2, res = 0;
+switch (n) {
+  case 1: res += 1;
+  case 2: res += 2; ${b2 ? 'break;' : '// thiếu break!'}
+  case 3: res += 3; ${b3 ? 'break;' : '// thiếu break!'}
+  default: res += 10;
+}`;
+      document.getElementById('switchOutput').textContent = `Luồng chạy: ${trace.join(' → ')} ⇒ res = ${res}`;
+    }
+
+    function runLoopCompare() {
+      document.getElementById('loopCompareOut').innerHTML = `
+        <div style="padding:10px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border);">
+          <strong>Vòng 1: <code class="inline-code">while (x &lt; 10) { x++; }</code></strong><br>
+          Kiểm tra <code class="inline-code">10 &lt; 10</code> → <strong>false</strong> ngay lập tức → Không chạy thân vòng lặp.<br>
+          <span style="color:var(--cyan); font-weight:700;">Kết quả: x = 10</span>
+        </div>
+        <div style="padding:10px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border);">
+          <strong>Vòng 2: <code class="inline-code">do { x++; } while (x &lt; 10);</code></strong><br>
+          Chạy thân trước (<code class="inline-code">x</code> tăng lên 11), sau đó kiểm tra <code class="inline-code">11 &lt; 10</code> (false) → Dừng.<br>
+          <span style="color:var(--java-orange); font-weight:700;">Kết quả: x = 11</span>
+        </div>
+      `;
+    }
+
+    let boolA = true, boolB = false;
+    function toggleBool(which) {
+      if (which === 'a') boolA = !boolA;
+      else boolB = !boolB;
+      updateBoolLab();
+    }
+    function updateBoolLab() {
+      document.getElementById('btnBoolA').textContent = `boolean a = ${boolA}`;
+      document.getElementById('btnBoolB').textContent = `boolean b = ${boolB}`;
+      const ops = [
+        { expr: 'a && b', val: boolA && boolB },
+        { expr: 'a || b', val: boolA || boolB },
+        { expr: '!a', val: !boolA },
+        { expr: 'a ^ b (XOR)', val: boolA !== boolB },
+        { expr: 'a ^ !b', val: boolA !== !boolB }
+      ];
+      document.getElementById('boolResults').innerHTML = ops.map(o => `
+        <div style="padding:8px 10px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border); font-family:var(--font-mono); font-size:13px; display:flex; justify-content:space-between;">
+          <span>${o.expr}</span>
+          <strong style="color:${o.val ? 'var(--green)' : 'var(--red)'};">${o.val}</strong>
+        </div>
+      `).join('');
+    }
+
+    // --- Lab 5: Pass-by-Value & Overflow ---
+    let pbvStep = 0;
+    function stepPassByValue() {
+      pbvStep = (pbvStep + 1) % 4;
+      const fMain = document.getElementById('frameMain');
+      const fAdd = document.getElementById('frameAddTen');
+      const valX = document.getElementById('valX');
+      const status = document.getElementById('pbvStatus');
+      fMain.classList.remove('highlight');
+      fAdd.classList.remove('highlight');
+
+      if (pbvStep === 0) {
+        valX.textContent = '—';
+        status.textContent = 'Trạng thái ban đầu: a = 5 trong main().';
+      } else if (pbvStep === 1) {
+        fAdd.classList.add('highlight');
+        valX.textContent = '5';
+        status.textContent = 'Bước 1: Gọi addTen(a) → Tạo bản sao x = 5 trong stack frame của addTen().';
+      } else if (pbvStep === 2) {
+        fAdd.classList.add('highlight');
+        valX.textContent = '15';
+        status.textContent = 'Bước 2: x = x + 10 → Chỉ bản sao x tăng thành 15. Biến gốc a vẫn là 5!';
+      } else if (pbvStep === 3) {
+        fMain.classList.add('highlight');
+        valX.textContent = '(Đã hủy)';
+        status.textContent = 'Bước 3: Kết thúc hàm addTen(). Quay về main() → System.out.println(a) in ra 5!';
+      }
+    }
+    function resetPassByValue() { pbvStep = 3; stepPassByValue(); }
+
+    function updateFactorial(n) {
+      n = parseInt(n, 10);
+      document.getElementById('factNVal').textContent = n;
+      // Simulate Java 32-bit signed int using Math.imul
+      let res = 1 | 0;
+      for (let i = 2; i <= n; i++) {
+        res = Math.imul(res, i) | 0;
+      }
+      let note = '✓ Hợp lệ trong phạm vi kiểu int 32-bit (tối đa 12!).';
+      if (n >= 13 && n < 34) note = '⚠️ TRÀN SỐ NGUYÊN (Integer Overflow)! Kết quả bị sai / ra số âm nhưng Java KHÔNG báo lỗi.';
+      if (n >= 34) note = '💥 TRÀN SẠCH 32 BIT! Từ 34! trở đi có >= 32 thừa số 2 nên kết quả kiểu int bằng 0!';
+      document.getElementById('factOutput').textContent = `factorial(${n}) = ${res}\n\n// ${note}`;
+    }
+
+    // --- Lab 6: printf & Math ---
+    function updatePrintf() {
+      const num = parseFloat(document.getElementById('pfNum').value) || 0;
+      const dec = parseInt(document.getElementById('pfDec').value, 10);
+      document.getElementById('pfResult').textContent = `Output: ${num.toFixed(dec)}  (làm tròn ${dec} chữ số thập phân)`;
+    }
+
+    function updateMathLab() {
+      const x = parseFloat(document.getElementById('mathVal').value) || 0;
+      document.getElementById('mathOutput').textContent =
+`Math.PI             = ${Math.PI.toFixed(6)}...
+Math.ceil(${x})     = ${Math.ceil(x).toFixed(1)}  (double)
+Math.floor(${x})    = ${Math.floor(x).toFixed(1)}  (double)
+Math.abs(${-Math.abs(x)})   = ${Math.abs(x).toFixed(1)}
+Math.sqrt(${Math.max(0, x)})  = ${Math.sqrt(Math.max(0, x)).toFixed(4)}
+Math.pow(${x}, 2)  = ${Math.pow(x, 2).toFixed(4)}`;
+    }
+
+    /* ==========================================================================
+       6. MODULE 3: 3D FLASHCARDS LOGIC
+       ========================================================================== */
+    let fcDeck = [...FLASHCARDS];
+    let fcIdx = 0;
+
+    function filterFlashcards() {
+      const val = document.getElementById('fcFilter').value;
+      if (val === 'all') fcDeck = [...FLASHCARDS];
+      else if (val === 'review') fcDeck = FLASHCARDS.filter(c => !appState.fcKnown.includes(c.id));
+      else fcDeck = FLASHCARDS.filter(c => c.cat === val);
+      fcIdx = 0;
+      renderFlashcard();
+    }
+
+    function shuffleFlashcards() {
+      for (let i = fcDeck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fcDeck[i], fcDeck[j]] = [fcDeck[j], fcDeck[i]];
+      }
+      fcIdx = 0;
+      renderFlashcard();
+    }
+
+    function renderFlashcard() {
+      const stage = document.getElementById('fcStage');
+      stage.classList.remove('flipped');
+      if (fcDeck.length === 0) {
+        document.getElementById('fcCounter').textContent = '0 / 0';
+        document.getElementById('fcQuestion').textContent = '🎉 Tuyệt vời! Bạn đã thuộc hết thẻ trong mục này.';
+        document.getElementById('fcAnswer').textContent = 'Hãy chọn bộ lọc "Tất cả chủ đề" để ôn lại.';
+        return;
+      }
+      const card = fcDeck[fcIdx];
+      const known = appState.fcKnown.includes(card.id);
+      document.getElementById('fcCounter').textContent = `Thẻ ${fcIdx + 1} / ${fcDeck.length}`;
+      document.getElementById('fcCategory').textContent = card.cat;
+      const st = document.getElementById('fcStatusTag');
+      st.textContent = known ? '✓ Đã thuộc' : 'Chưa thuộc';
+      st.className = `tag ${known ? 'tag-green' : 'tag-purple'}`;
+      document.getElementById('fcQuestion').textContent = card.q;
+      document.getElementById('fcAnswer').innerHTML = card.a.replace(/\n/g, '<br>');
+    }
+
+    function flipCard() { document.getElementById('fcStage').classList.toggle('flipped'); }
+    function nextCard() { if (fcDeck.length) { fcIdx = (fcIdx + 1) % fcDeck.length; renderFlashcard(); } }
+    function prevCard() { if (fcDeck.length) { fcIdx = (fcIdx - 1 + fcDeck.length) % fcDeck.length; renderFlashcard(); } }
+
+    function markCard(isKnown) {
+      if (!fcDeck.length) return;
+      const id = fcDeck[fcIdx].id;
+      const idx = appState.fcKnown.indexOf(id);
+      if (isKnown && idx === -1) appState.fcKnown.push(id);
+      if (!isKnown && idx !== -1) appState.fcKnown.splice(idx, 1);
+      saveState();
+      nextCard();
+    }
+
+    /* ==========================================================================
+       7. MODULE 4: 30-QUESTION QUIZ LOGIC
+       ========================================================================== */
+    let quizOrder = [...QUIZ_DATA];
+    let quizIdx = 0;
+
+    function renderQuiz() {
+      const q = quizOrder[quizIdx];
+      const chosen = appState.quizAnswers[q.id];
+      const letters = ['A', 'B', 'C', 'D'];
+
+      document.getElementById('quizNumBadge').textContent = `Câu ${quizIdx + 1} / ${quizOrder.length} (Gốc: #${q.id})`;
+      document.getElementById('quizQuestionText').textContent = q.q;
+
+      let correctCount = 0;
+      let answeredCount = 0;
+      QUIZ_DATA.forEach(item => {
+        if (appState.quizAnswers[item.id] !== undefined) {
+          answeredCount++;
+          if (appState.quizAnswers[item.id] === item.ans) correctCount++;
+        }
+      });
+      document.getElementById('quizScoreLive').textContent = `Đúng: ${correctCount} / ${answeredCount}`;
+
+      document.getElementById('quizOptions').innerHTML = q.opts.map((opt, idx) => {
+        let cls = '';
+        if (chosen !== undefined) {
+          if (idx === q.ans) cls = 'correct';
+          else if (idx === chosen) cls = 'wrong';
+        }
+        return `
+          <button class="quiz-opt ${cls}" onclick="answerQuiz(${idx})" ${chosen !== undefined ? 'disabled' : ''}>
+            <span class="opt-letter">${letters[idx]}</span>
+            <span>${opt}</span>
+          </button>
+        `;
+      }).join('');
+
+      const expBox = document.getElementById('quizExplain');
+      if (chosen !== undefined) {
+        expBox.innerHTML = `<strong>${chosen === q.ans ? '✓ Chính xác!' : '✗ Chưa chính xác.'}</strong> ${q.exp}`;
+        expBox.classList.add('show');
+      } else {
+        expBox.classList.remove('show');
+      }
+
+      // Render Quick Grid
+      document.getElementById('quizGrid').innerHTML = quizOrder.map((item, idx) => {
+        const ans = appState.quizAnswers[item.id];
+        let st = '';
+        if (ans !== undefined) st = ans === item.ans ? 'is-correct' : 'is-wrong';
+        return `<button class="q-dot ${idx === quizIdx ? 'current' : ''} ${st}" onclick="jumpQuiz(${idx})">${idx + 1}</button>`;
+      }).join('');
+
+      document.getElementById('quizSummaryBox').innerHTML =
+        `Tiến độ: <strong>${answeredCount}/30</strong> câu • Điểm dự kiến: <strong style="color:var(--java-orange);">${((correctCount / 30) * 10).toFixed(1)} / 10</strong>`;
+    }
+
+    function answerQuiz(optIdx) {
+      const q = quizOrder[quizIdx];
+      if (appState.quizAnswers[q.id] !== undefined) return;
+      appState.quizAnswers[q.id] = optIdx;
+      saveState();
+      renderQuiz();
+    }
+
+    function nextQuiz() { quizIdx = (quizIdx + 1) % quizOrder.length; renderQuiz(); }
+    function prevQuiz() { quizIdx = (quizIdx - 1 + quizOrder.length) % quizOrder.length; renderQuiz(); }
+    function jumpQuiz(idx) { quizIdx = idx; renderQuiz(); }
+
+    function shuffleQuizQuestions() {
+      quizOrder = [...QUIZ_DATA];
+      for (let i = quizOrder.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [quizOrder[i], quizOrder[j]] = [quizOrder[j], quizOrder[i]];
+      }
+      quizIdx = 0;
+      renderQuiz();
+    }
+
+    function retryWrongQuestions() {
+      const wrongs = QUIZ_DATA.filter(q => appState.quizAnswers[q.id] !== undefined && appState.quizAnswers[q.id] !== q.ans);
+      if (wrongs.length === 0) return;
+      wrongs.forEach(q => delete appState.quizAnswers[q.id]);
+      quizOrder = wrongs;
+      quizIdx = 0;
+      saveState();
+      renderQuiz();
+    }
+
+    function resetQuiz() {
+      appState.quizAnswers = {};
+      quizOrder = [...QUIZ_DATA];
+      quizIdx = 0;
+      saveState();
+      renderQuiz();
+    }
+
+    /* ==========================================================================
+       8. MODULE 5: EXAM TRAPS & VẤN ĐÁP
+       ========================================================================== */
+    function renderTraps() {
+      document.getElementById('trapsContainer').innerHTML = EXAM_TRAPS.map(t => `
+        <div class="trap-card">
+          <h4><span>${t.title}</span><span class="tag tag-orange">${t.tag}</span></h4>
+          <p>${t.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function toggleQA(id) {
+      document.getElementById(id).classList.toggle('show');
+    }
+
+    /* ==========================================================================
+       9. KEYBOARD SHORTCUTS (Flashcards & Quiz)
+       ========================================================================== */
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+      if (activeTab === 'flashcards') {
+        if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+        else if (e.code === 'ArrowRight') nextCard();
+        else if (e.code === 'ArrowLeft') prevCard();
+      } else if (activeTab === 'quiz') {
+        if (e.key === '1') answerQuiz(0);
+        else if (e.key === '2') answerQuiz(1);
+        else if (e.key === '3') answerQuiz(2);
+        else if (e.key === '4') answerQuiz(3);
+        else if (e.key === 'Enter') nextQuiz();
+      }
+    });
+
+    /* ==========================================================================
+       10. INITIALIZATION
+       ========================================================================== */
+    window.onload = function () {
+      loadState();
+      renderOverview();
+      updateGlobalProgress();
+
+      // Init Labs
+      runCycleStep();
+      showErrorDemo('compile');
+      initLab2();
+      updateSwitchSim();
+      runLoopCompare();
+      updateBoolLab();
+      updateFactorial(5);
+      updatePrintf();
+      updateMathLab();
+
+      // Init Flashcards, Quiz & Traps
+      renderFlashcard();
+      renderQuiz();
+      renderTraps();
+    };
+  </script>
+</body>
+</html>
